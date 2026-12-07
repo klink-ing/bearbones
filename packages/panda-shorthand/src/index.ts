@@ -13,8 +13,8 @@
  *      + `codegen:prepare` hooks. Add it to `plugins:` (Panda's hook
  *      sharing API; see https://panda-css.com/docs/concepts/hooks#sharing-hooks).
  *
- *   3. `shorthandHooks()` — the raw hooks object for users who hand-wire
- *      `hooks: { ...shorthandHooks() }` instead of using the plugin.
+ *   3. `shorthandHooks()` — the raw hooks object, for composing into your own
+ *      plugin: `plugins: [{ name: "local", hooks: { ...shorthandHooks() } }]`.
  *
  *   4. `shorthandVitePlugin()` — the dev-server transform. Required so
  *      runtime `css('p-4')` calls are lowered before the browser sees
@@ -26,8 +26,8 @@
 
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, resolve as resolvePath } from "node:path";
-import { definePlugin } from "@pandacss/dev";
-import { patchPandaArtifacts, SCRIPT_ID_FILTER, type PandaArtifact } from "@klinking/panda-utils";
+import { definePlugin, type PandaPlugin } from "@pandacss/dev";
+import { patchPandaArtifacts, SCRIPT_ID_FILTER } from "@klinking/panda-utils";
 import { transform, TRANSFORM_CODE_FILTER } from "./transform.ts";
 import { shorthandPatchContributor } from "./codegen-patch.ts";
 import {
@@ -36,11 +36,7 @@ import {
   serializeUtilityMap,
 } from "./utility-map.ts";
 
-// Inferred from `definePlugin` directly. Importing `PandaPlugin` from
-// `@pandacss/types` would drag pkg-types into the dts bundle, where TS6
-// trips on pkg-types' `import { CompilerOptions } from 'typescript'`
-// (missing `type` modifier — known pkg-types bug).
-type PandaPluginValue = ReturnType<typeof definePlugin>;
+type PandaPluginHooks = NonNullable<PandaPlugin["hooks"]>;
 
 /**
  * Cross-process hand-off path. Panda's extraction runs in one process
@@ -87,9 +83,9 @@ export interface ShorthandHooksOptions {
  * returns the raw object) and `shorthandPlugin()` (which wraps it via
  * Panda's `definePlugin`). Single source of truth.
  */
-function buildHooks() {
+function buildHooks(): PandaPluginHooks {
   return {
-    "config:resolved": ({ config }: { config: any }) => {
+    "config:resolved": ({ config }) => {
       populateUtilityMapFromTokens(config.theme?.tokens);
       const cwd = (config.cwd as string | undefined) ?? process.cwd();
       writeCache(cwd, UTILITY_MAP_CACHE_REL_PATH, serializeUtilityMap());
@@ -98,24 +94,24 @@ function buildHooks() {
     // contain anything to lower without calling into JS.
     "parser:before": {
       filter: { code: { include: TRANSFORM_CODE_FILTER } },
-      handler: ({ filePath, content }: { filePath: string; content: string }): string | void => {
+      handler: ({ filePath, content }) => {
         const result = transform({ filePath, source: content });
         if (result.content === undefined) return;
         return result.content;
       },
     },
-    "codegen:prepare": ({ artifacts }: { artifacts: PandaArtifact[] }): PandaArtifact[] => {
+    "codegen:prepare": ({ artifacts }) => {
       return patchPandaArtifacts(artifacts, shorthandPatchContributor);
     },
   };
 }
 
 /**
- * Raw hooks object — for users who hand-wire `hooks: { ...shorthandHooks() }`
- * directly. Panda's recommended approach is to use `shorthandPlugin()` instead;
- * this is here for symmetry and tests.
+ * Raw hooks object, for composing into your own plugin:
+ * `plugins: [{ name: "local", hooks: { ...shorthandHooks() } }]`. Panda 2 only accepts
+ * hooks inside `plugins`; most projects should use `shorthandPlugin()`.
  */
-export function shorthandHooks(_options: ShorthandHooksOptions = {}) {
+export function shorthandHooks(_options: ShorthandHooksOptions = {}): PandaPluginHooks {
   return buildHooks();
 }
 
@@ -123,10 +119,10 @@ export function shorthandHooks(_options: ShorthandHooksOptions = {}) {
  * Named Panda plugin (definePlugin). Add to `plugins: [shorthandPlugin()]`
  * in `panda.config.ts`.
  */
-export function shorthandPlugin(_options: ShorthandHooksOptions = {}): PandaPluginValue {
+export function shorthandPlugin(_options: ShorthandHooksOptions = {}): PandaPlugin {
   return definePlugin({
     name: "@klinking/panda-shorthand",
-    hooks: buildHooks() as any,
+    hooks: buildHooks(),
   });
 }
 

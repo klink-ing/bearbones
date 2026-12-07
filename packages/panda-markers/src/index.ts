@@ -12,8 +12,8 @@
  *      + `codegen:prepare` hooks. Add to `plugins:` (Panda's hook sharing
  *      API; see https://panda-css.com/docs/concepts/hooks#sharing-hooks).
  *
- *   3. `markersHooks()` — the raw hooks object for users who hand-wire
- *      `hooks: { ...markersHooks() }` instead of using the plugin.
+ *   3. `markersHooks()` — the raw hooks object, for composing into your own
+ *      plugin: `plugins: [{ name: "local", hooks: { ...markersHooks() } }]`.
  *
  *   4. `markersVitePlugin()` — the dev-server transform. Required so
  *      runtime `marker()` declarations and relational chains are lowered
@@ -27,17 +27,13 @@
 
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, resolve as resolvePath } from "node:path";
-import { definePlugin } from "@pandacss/dev";
-import { patchPandaArtifacts, SCRIPT_ID_FILTER, type PandaArtifact } from "@klinking/panda-utils";
+import { definePlugin, type PandaPlugin } from "@pandacss/dev";
+import { patchPandaArtifacts, SCRIPT_ID_FILTER } from "@klinking/panda-utils";
 import { transform, TRANSFORM_CODE_FILTER } from "./transform.ts";
 import { markersPatchContributor } from "./codegen-patch.ts";
 import { hydrateConditions, serializeConditions, setConditions } from "./conditions-stash.ts";
 
-// Inferred from `definePlugin` directly. Importing `PandaPlugin` from
-// `@pandacss/types` would drag pkg-types into the dts bundle, where TS6
-// trips on pkg-types' `import { CompilerOptions } from 'typescript'`
-// (missing `type` modifier — known pkg-types bug).
-type PandaPluginValue = ReturnType<typeof definePlugin>;
+type PandaPluginHooks = NonNullable<PandaPlugin["hooks"]>;
 
 const CONDITIONS_CACHE_REL_PATH = "node_modules/.cache/klinking-panda-markers/conditions.json";
 
@@ -71,9 +67,9 @@ export interface MarkersHooksOptions {
   verbose?: boolean;
 }
 
-function buildHooks() {
+function buildHooks(): PandaPluginHooks {
   return {
-    "config:resolved": ({ config }: { config: any }) => {
+    "config:resolved": ({ config }) => {
       // Stash the resolved Panda conditions. The transform's relational
       // marker chains read property-form values (`m._hover`, `m._dark`,
       // ...) from this stash, and the codegen-patch enumerates `_<name>`
@@ -88,24 +84,24 @@ function buildHooks() {
     // contain anything to lower without calling into JS.
     "parser:before": {
       filter: { code: { include: TRANSFORM_CODE_FILTER } },
-      handler: ({ filePath, content }: { filePath: string; content: string }): string | void => {
+      handler: ({ filePath, content }) => {
         const result = transform({ filePath, source: content });
         if (result.content === undefined) return;
         return result.content;
       },
     },
-    "codegen:prepare": ({ artifacts }: { artifacts: PandaArtifact[] }): PandaArtifact[] => {
+    "codegen:prepare": ({ artifacts }) => {
       return patchPandaArtifacts(artifacts, markersPatchContributor);
     },
   };
 }
 
 /**
- * Raw hooks object — for users who hand-wire `hooks: { ...markersHooks() }`
- * directly. Panda's recommended approach is `markersPlugin()`; this is
- * here for symmetry and tests.
+ * Raw hooks object, for composing into your own plugin:
+ * `plugins: [{ name: "local", hooks: { ...markersHooks() } }]`. Panda 2 only accepts
+ * hooks inside `plugins`; most projects should use `markersPlugin()`.
  */
-export function markersHooks(_options: MarkersHooksOptions = {}) {
+export function markersHooks(_options: MarkersHooksOptions = {}): PandaPluginHooks {
   return buildHooks();
 }
 
@@ -113,10 +109,10 @@ export function markersHooks(_options: MarkersHooksOptions = {}) {
  * Named Panda plugin (definePlugin). Add to `plugins: [markersPlugin()]`
  * in `panda.config.ts`.
  */
-export function markersPlugin(_options: MarkersHooksOptions = {}): PandaPluginValue {
+export function markersPlugin(_options: MarkersHooksOptions = {}): PandaPlugin {
   return definePlugin({
     name: "@klinking/panda-markers",
-    hooks: buildHooks() as any,
+    hooks: buildHooks(),
   });
 }
 
