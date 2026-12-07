@@ -7,7 +7,8 @@
     "dev": "vp dev",
     "build": "panda codegen && tsc && vp build",
     "preview": "vp preview",
-    "codegen": "panda codegen"
+    "codegen": "panda codegen",
+    "verify": "panda doctor --max-warnings 0 && panda cssgen --max-warnings 0"
   },
   "dependencies": {
     "@klinking/panda-markers": "workspace:*",
