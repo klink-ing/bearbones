@@ -4,10 +4,9 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "dev": "panda codegen && panda --watch & vp dev",
-    "build": "panda codegen && panda && tsc && vp build",
+    "dev": "vp dev",
+    "build": "panda codegen && tsc && vp build",
     "preview": "vp preview",
-    "panda": "panda codegen && panda",
     "codegen": "panda codegen"
   },
   "dependencies": {
@@ -23,6 +22,7 @@
     "react-dom": "catalog:"
   },
   "devDependencies": {
+    "@pandacss/vite": "catalog:",
     "typescript": "catalog:",
     "vite": "catalog:",
     "vite-plus": "catalog:"

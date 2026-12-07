@@ -1,0 +1,2 @@
+/* @pandacss/vite appends the generated CSS to the file that declares Panda's layers. */
+@layer reset, base, tokens, recipes, utilities;
