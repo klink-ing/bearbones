@@ -39,6 +39,10 @@ css({ _hover: { padding: "8" } });
 // the styled element's own class counts).
 css({ [cardMarker._hover.is.ancestor]: "text-blue-500" });
 
+// Utility strings inside nested arrays. Panda 2 types `css()` arguments as a
+// recursive `StyleList`, and the rewritten `Styles` alias flows through it.
+css(["p-4", ["bg-blue-500", ["text-white"]]]);
+
 // Utility string under an arbitrary nested selector.
 css({ "&:focus-within": "p-4" });
 
