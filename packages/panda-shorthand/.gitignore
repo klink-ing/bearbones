@@ -3,3 +3,4 @@
 # runtime fs reads or import.meta.url reliance.
 src/templates.generated.ts
 .vitest/
+tests/.panda-e2e/

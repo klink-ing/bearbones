@@ -1,61 +1,174 @@
 /**
- * Utility-string vocabulary for the bearbones MVP.
+ * Utility-string vocabulary for bearbones.
  *
  * Each entry maps a Tailwind v4-flavored utility name to the Panda style-object
  * fragment that produces the same atomic class. The transform uses this table
- * during `parser:before` to lower `css('p-4')` into `css({ p: 4 })`.
+ * during `parser:before` to lower `css('p-4')` into `css({ p: '4' })`.
  *
- * The scale-driven entries (spacing, colors, font sizes, font weights, radii,
- * shadows) are NOT hard-coded — they're derived from the host project's
- * resolved Panda tokens, populated via `populateUtilityMapFromTokens()` from
- * the `config:resolved` hook. This keeps utility shorthands automatically in
- * sync with whatever tokens Panda ships (defaults + user preset extensions);
- * adding a new spacing token to your Panda preset means the matching `p-X` /
- * `m-X` / `gap-X` shorthand becomes valid without any change here.
+ * Most utilities come from FAMILIES: a token category crossed with a set of
+ * Tailwind prefixes, each prefix lowering to one Panda style key. Values are
+ * read from the host project's resolved Panda tokens in `config:resolved`, so
+ * adding a spacing token to your preset makes the matching `p-X` / `top-X` /
+ * `gap-X` utility valid without any change here. Adding a family is one
+ * entry in FAMILIES; the runtime map and the `BearbonesUtilityName` type in
+ * the patched `css.d.ts` are both derived from the populated map.
  *
- * The fixed pieces — Tailwind prefix names (`p`, `bg`, `text`, …) and the
- * keyword utilities (`flex`, `items-center`, `w-full`, …) — stay declared
- * here because they're conventions, not tokens. The scale-driven slots get
- * populated dynamically.
+ * KEYWORD_FRAGMENTS holds the utilities that aren't token-driven (`flex`,
+ * `relative`, `overflow-hidden`, …).
  */
 
 export type StyleFragment = Record<string, unknown>;
 
 /**
- * Tailwind-style spacing prefixes. Cross-product with each `spacing` token to
- * produce the full `p-4`, `mx-2.5`, `gap-8` set. The prefix name doubles as
- * the Panda shorthand key — `{ p: '4' }`, `{ gap: '8' }` — so the resolver
- * picks up the spacing token type correctly.
+ * Shape of the slice of Panda's resolved tokens we read. Matches the
+ * `Tokens` type from `@pandacss/types/tokens` structurally — we don't import
+ * it because it would drag pkg-types into the bundle (see codegen-patch.ts
+ * for the same reasoning around Artifact).
  */
-export const SPACING_PREFIX_NAMES = [
-  "p",
-  "px",
-  "py",
-  "pl",
-  "pr",
-  "pt",
-  "pb",
-  "m",
-  "mx",
-  "my",
-  "ml",
-  "mr",
-  "mt",
-  "mb",
-  "gap",
-] as const;
+export interface PandaTokens {
+  spacing?: unknown;
+  sizes?: unknown;
+  colors?: unknown;
+  fontSizes?: unknown;
+  fontWeights?: unknown;
+  radii?: unknown;
+  shadows?: unknown;
+  zIndex?: unknown;
+}
 
 /**
- * Tailwind-style color prefixes. The Tailwind name may differ from the Panda
- * shorthand key (e.g. `text` → `color`); see COLOR_PREFIX_TO_PANDA_KEY below.
+ * A token-driven utility family. Every prefix is crossed with every token in
+ * the category (plus `values`), and `{prefix}-{value}` lowers to
+ * `{ [pandaKey]: value }`.
  */
-export const COLOR_PREFIX_NAMES = ["bg", "text", "border"] as const;
+export interface UtilityFamily {
+  /** Token category the values come from. Omit for a family of fixed values only. */
+  tokens?: keyof PandaTokens;
+  /** Tailwind prefix → the Panda style key it lowers to. */
+  prefixes: Readonly<Record<string, string>>;
+  /**
+   * Non-token values Panda's own utility accepts for these keys, such as
+   * `auto`, `screen` or `1/2`. They pass through to Panda verbatim, so Panda
+   * resolves them exactly as it would in the object form.
+   */
+  values?: readonly string[];
+  /**
+   * Also emit Tailwind-style negatives for every non-zero token: `-top-4`
+   * lowers to `{ top: "-4" }`. Panda derives negative spacing tokens itself
+   * when it builds the token dictionary, so they never appear in the
+   * resolved config this map is built from.
+   */
+  negative?: boolean;
+  /**
+   * Write dotted token paths with dashes in the utility name (`blue.500` →
+   * `bg-blue-500`). The lowered value keeps the dotted path.
+   */
+  dashPath?: boolean;
+  /** A bare `{prefix}` utility and the value it lowers to (`rounded` → `md`). */
+  bare?: string;
+}
 
-const COLOR_PREFIX_TO_PANDA_KEY: Record<(typeof COLOR_PREFIX_NAMES)[number], string> = {
-  bg: "bg",
-  text: "color",
-  border: "borderColor",
-};
+/** Fractions Panda's `width` utilities accept (preset-base `widthValues`). */
+const WIDTH_FRACTIONS = [
+  "1/2",
+  "1/3",
+  "2/3",
+  "1/4",
+  "2/4",
+  "3/4",
+  "1/5",
+  "2/5",
+  "3/5",
+  "4/5",
+  "1/6",
+  "2/6",
+  "3/6",
+  "4/6",
+  "5/6",
+  "1/12",
+  "2/12",
+  "3/12",
+  "4/12",
+  "5/12",
+  "6/12",
+  "7/12",
+  "8/12",
+  "9/12",
+  "10/12",
+  "11/12",
+];
+
+/** Fractions Panda's `height` utilities accept (preset-base `heightValues`). */
+const HEIGHT_FRACTIONS = WIDTH_FRACTIONS.filter((f) => !f.endsWith("/12"));
+
+/**
+ * Every token-driven family, in the order they populate the map. Order
+ * matters where names overlap: a later family's entry replaces an earlier
+ * one's (font size `text-lg` beats a hypothetical color token `lg`).
+ */
+export const FAMILIES: readonly UtilityFamily[] = [
+  {
+    tokens: "spacing",
+    prefixes: {
+      p: "p",
+      px: "px",
+      py: "py",
+      pl: "pl",
+      pr: "pr",
+      pt: "pt",
+      pb: "pb",
+      m: "m",
+      mx: "mx",
+      my: "my",
+      ml: "ml",
+      mr: "mr",
+      mt: "mt",
+      mb: "mb",
+      gap: "gap",
+    },
+  },
+  {
+    tokens: "colors",
+    prefixes: { bg: "bg", text: "color", border: "borderColor" },
+    dashPath: true,
+  },
+  // `text-{size}` disambiguates from the color `text-{family}-{shade}` by
+  // segment count: font size tokens are single-segment names.
+  { tokens: "fontSizes", prefixes: { text: "fontSize" } },
+  { tokens: "fontWeights", prefixes: { font: "fontWeight" } },
+  // Bare `rounded` and `shadow` match Tailwind's defaults.
+  { tokens: "radii", prefixes: { rounded: "rounded" }, bare: "md" },
+  { tokens: "shadows", prefixes: { shadow: "shadow" }, bare: "sm" },
+  {
+    tokens: "sizes",
+    prefixes: { w: "w", "min-w": "minW", "max-w": "maxW", size: "boxSize" },
+    values: ["auto", "screen", ...WIDTH_FRACTIONS],
+  },
+  {
+    tokens: "sizes",
+    prefixes: { h: "h", "min-h": "minH", "max-h": "maxH" },
+    values: ["auto", "screen", "svh", "lvh", "dvh", ...HEIGHT_FRACTIONS],
+  },
+  { tokens: "spacing", prefixes: { inset: "inset" }, values: ["auto"], negative: true },
+  {
+    tokens: "spacing",
+    prefixes: {
+      "inset-x": "insetX",
+      "inset-y": "insetY",
+      top: "top",
+      right: "right",
+      bottom: "bottom",
+      left: "left",
+    },
+    negative: true,
+  },
+  // Tailwind's z-index scale, plus any `zIndex` tokens the project defines.
+  {
+    tokens: "zIndex",
+    prefixes: { z: "zIndex" },
+    values: ["0", "10", "20", "30", "40", "50", "auto"],
+  },
+];
 
 /**
  * Standalone utility names that don't fit a token-driven scale. Most are
@@ -75,11 +188,45 @@ const KEYWORD_FRAGMENTS: Record<string, StyleFragment> = {
   "justify-center": { justifyContent: "center" },
   "justify-between": { justifyContent: "space-between" },
   "justify-end": { justifyContent: "flex-end" },
+  // Fallbacks for projects without a `sizes.full` token. With one, the
+  // sizing family replaces these with `{ w: "full" }`, which Panda resolves
+  // to the same 100%.
   "w-full": { width: "100%" },
   "h-full": { height: "100%" },
-  "w-screen": { width: "100vw" },
-  "h-screen": { height: "100vh" },
+  "flex-row": { flexDirection: "row" },
+  "flex-row-reverse": { flexDirection: "row-reverse" },
+  "flex-col": { flexDirection: "column" },
+  "flex-col-reverse": { flexDirection: "column-reverse" },
+  "flex-wrap": { flexWrap: "wrap" },
+  "flex-wrap-reverse": { flexWrap: "wrap-reverse" },
+  "flex-nowrap": { flexWrap: "nowrap" },
+  grow: { flexGrow: 1 },
+  "grow-0": { flexGrow: 0 },
+  shrink: { flexShrink: 1 },
+  "shrink-0": { flexShrink: 0 },
+  "self-auto": { alignSelf: "auto" },
+  "self-start": { alignSelf: "flex-start" },
+  "self-end": { alignSelf: "flex-end" },
+  "self-center": { alignSelf: "center" },
+  "self-stretch": { alignSelf: "stretch" },
+  "self-baseline": { alignSelf: "baseline" },
+  static: { position: "static" },
+  relative: { position: "relative" },
+  absolute: { position: "absolute" },
+  fixed: { position: "fixed" },
+  sticky: { position: "sticky" },
+  ...overflowKeywords(),
 };
+
+function overflowKeywords(): Record<string, StyleFragment> {
+  const out: Record<string, StyleFragment> = {};
+  for (const value of ["auto", "hidden", "clip", "visible", "scroll"]) {
+    out[`overflow-${value}`] = { overflow: value };
+    out[`overflow-x-${value}`] = { overflowX: value };
+    out[`overflow-y-${value}`] = { overflowY: value };
+  }
+  return out;
+}
 
 /**
  * Mutable shared map. Initialized with just the keyword utilities at module
@@ -124,19 +271,30 @@ function collectTokenPaths(node: unknown, prefix: string[] = []): string[] {
   return out;
 }
 
-/**
- * Shape of the slice of Panda's resolved tokens we read. Matches the
- * `Tokens` type from `@pandacss/types/tokens` structurally — we don't import
- * it because it would drag pkg-types into the bundle (see codegen-patch.ts
- * for the same reasoning around Artifact).
- */
-export interface PandaTokens {
-  spacing?: unknown;
-  colors?: unknown;
-  fontSizes?: unknown;
-  fontWeights?: unknown;
-  radii?: unknown;
-  shadows?: unknown;
+/** The utility name for one prefix/value pair of a family. */
+function utilityName(family: UtilityFamily, prefix: string, value: string): string {
+  const path = family.dashPath ? value.replace(/\./g, "-") : value;
+  return `${prefix}-${path}`;
+}
+
+/** Add every utility a family produces for the given tokens to the map. */
+function populateFamily(family: UtilityFamily, tokens: PandaTokens): void {
+  const tokenPaths = family.tokens ? collectTokenPaths(tokens[family.tokens]) : [];
+  const values = [...(family.values ?? []), ...tokenPaths];
+  for (const [prefix, pandaKey] of Object.entries(family.prefixes)) {
+    for (const value of values) {
+      UTILITY_MAP.set(utilityName(family, prefix, value), { [pandaKey]: value });
+    }
+    if (family.negative) {
+      for (const path of tokenPaths) {
+        if (path === "0" || path.startsWith("-")) continue;
+        UTILITY_MAP.set(`-${utilityName(family, prefix, path)}`, { [pandaKey]: `-${path}` });
+      }
+    }
+    if (family.bare !== undefined) {
+      UTILITY_MAP.set(prefix, { [pandaKey]: family.bare });
+    }
+  }
 }
 
 /**
@@ -144,18 +302,6 @@ export interface PandaTokens {
  * Idempotent: clears the previous map (preserving the keyword seed) and
  * re-populates from scratch, so calling this multiple times during a
  * dev-server session keeps the map in sync with config changes.
- *
- * The shorthand-key conventions:
- *   - Spacing: `{prefix}-{tokenName}` → `{ [prefix]: tokenName }`
- *   - Colors:  `{prefix}-{family-shade}` → `{ [pandaKey]: 'family.shade' }`
- *              (root-level colors like `black` lose the dash split: `bg-black`)
- *   - Font sizes: `text-{size}` → `{ fontSize: size }` (3+ segments mean a
- *     color shorthand, so `text-lg` and `text-blue-500` disambiguate by
- *     segment count)
- *   - Font weights: `font-{weight}` → `{ fontWeight: weight }`
- *   - Radii: `rounded-{radius}` → `{ rounded: radius }` (plus bare `rounded`
- *     for the default)
- *   - Shadows: `shadow-{shadow}` → `{ shadow: shadow }` (plus bare `shadow`)
  */
 export function populateUtilityMapFromTokens(tokens: PandaTokens | undefined): void {
   // Reset to just the keywords so multiple calls don't accumulate stale
@@ -164,49 +310,7 @@ export function populateUtilityMapFromTokens(tokens: PandaTokens | undefined): v
   seedKeywords();
 
   if (!tokens) return;
-
-  // Spacing × prefix cross-product.
-  const spacingPaths = collectTokenPaths(tokens.spacing);
-  for (const prefix of SPACING_PREFIX_NAMES) {
-    for (const value of spacingPaths) {
-      UTILITY_MAP.set(`${prefix}-${value}`, { [prefix]: value });
-    }
-  }
-
-  // Colors × prefix cross-product. Token paths use dot notation
-  // (`blue.500`, `black`); convert to Tailwind dash notation for the utility
-  // name while keeping the dotted form for Panda's value lookup.
-  for (const tailwindPrefix of COLOR_PREFIX_NAMES) {
-    const pandaKey = COLOR_PREFIX_TO_PANDA_KEY[tailwindPrefix];
-    for (const tokenPath of collectTokenPaths(tokens.colors)) {
-      const utilityName = `${tailwindPrefix}-${tokenPath.replace(/\./g, "-")}`;
-      UTILITY_MAP.set(utilityName, { [pandaKey]: tokenPath });
-    }
-  }
-
-  // Font sizes — `text-{size}`. Disambiguates from color `text-{family}-{shade}`
-  // by segment count (font sizes are always single-segment token names).
-  for (const size of collectTokenPaths(tokens.fontSizes)) {
-    UTILITY_MAP.set(`text-${size}`, { fontSize: size });
-  }
-
-  // Font weights — `font-{name}`.
-  for (const weight of collectTokenPaths(tokens.fontWeights)) {
-    UTILITY_MAP.set(`font-${weight}`, { fontWeight: weight });
-  }
-
-  // Border radii — `rounded-{radius}`, plus a bare `rounded` alias mapped
-  // to `md` (matches Tailwind's default).
-  for (const radius of collectTokenPaths(tokens.radii)) {
-    UTILITY_MAP.set(`rounded-${radius}`, { rounded: radius });
-  }
-  UTILITY_MAP.set("rounded", { rounded: "md" });
-
-  // Box shadows — `shadow-{shadow}`, plus bare `shadow` aliased to `sm`.
-  for (const shadow of collectTokenPaths(tokens.shadows)) {
-    UTILITY_MAP.set(`shadow-${shadow}`, { shadow: shadow });
-  }
-  UTILITY_MAP.set("shadow", { shadow: "sm" });
+  for (const family of FAMILIES) populateFamily(family, tokens);
 }
 
 /**

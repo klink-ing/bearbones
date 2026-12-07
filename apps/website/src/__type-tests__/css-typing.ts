@@ -43,6 +43,11 @@ css({ [cardMarker._hover.is.ancestor]: "text-blue-500" });
 // recursive `StyleList`, and the rewritten `Styles` alias flows through it.
 css(["p-4", ["bg-blue-500", ["text-white"]]]);
 
+// Layout and sizing families: sizes tokens, fractions, negatives, keywords.
+css("w-1/2", "h-screen", "min-w-0", "max-w-prose", "size-8");
+css("relative", "absolute", "inset-0", "-top-4", "inset-x-2", "z-10");
+css("flex-col", "flex-wrap", "grow", "shrink-0", "self-center", "overflow-y-auto");
+
 // Utility string under an arbitrary nested selector.
 css({ "&:focus-within": "p-4" });
 
@@ -142,6 +147,14 @@ void _parentNesting;
 // from 12 to 14), so `p-13` is not a member of BearbonesUtilityName.
 // @ts-expect-error
 css("p-13");
+
+// Typo'd sizing value — not a sizes token or a fraction Panda accepts.
+// @ts-expect-error
+css("w-44x");
+
+// Negatives exist only for the inset family, Tailwind-style (`-top-4`).
+// @ts-expect-error
+css("top--4");
 
 // Unknown utility prefix.
 // @ts-expect-error

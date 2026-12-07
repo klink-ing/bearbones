@@ -23,6 +23,8 @@
   "devDependencies": {
     "@klinking/panda-utils": "workspace:*",
     "@pandacss/dev": "catalog:",
+    "@pandacss/preset-base": "catalog:",
+    "@pandacss/preset-panda": "catalog:",
     "@types/node": "catalog:",
     "typescript": "catalog:",
     "vite-plus": "catalog:"
