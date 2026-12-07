@@ -11,11 +11,9 @@ export default defineConfig({
   exclude: ["./src/__type-tests__/**/*"],
   outdir: "styled-system",
   jsxFramework: "react",
-  // We don't list presets explicitly because Panda's defaults
-  // (preset-base + preset-panda) provide the token grid and utility
-  // shorthands. Specifying `presets` overrides the defaults even though
-  // `eject` defaults to false; safest path is to extend via
-  // theme/conditions and let the defaults flow through.
+  // Panda v2 no longer injects default presets; list them explicitly to get
+  // the token grid, utility shorthands, and `_hover`-style conditions.
+  presets: ["@pandacss/preset-base", "@pandacss/preset-panda"],
   conditions: markersPreset().conditions,
   // Hook bundles for both plugins. Panda's hook-sharing API
   // (https://panda-css.com/docs/concepts/hooks#sharing-hooks) composes

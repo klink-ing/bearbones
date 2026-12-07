@@ -14,6 +14,8 @@
     "@klinking/panda-markers": "workspace:*",
     "@klinking/panda-shorthand": "workspace:*",
     "@pandacss/dev": "catalog:",
+    "@pandacss/preset-base": "catalog:",
+    "@pandacss/preset-panda": "catalog:",
     "@types/react": "catalog:",
     "@types/react-dom": "catalog:",
     "@vitejs/plugin-react": "catalog:",

@@ -1,3 +1,5 @@
+// `void _x;` marks type-only bindings as used; that is the point here.
+// oxlint-disable typescript/no-meaningless-void-operator
 /**
  * Type-level tests for the augmented `css()` signature.
  *

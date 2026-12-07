@@ -129,7 +129,7 @@ export {
   type ArtifactPatchContributor,
   type PandaArtifact,
   type PandaArtifactFile,
-  type PandaArtifactId,
+  CSS_ARTIFACT_ID,
 } from "./codegen-patch.ts";
 export { loadTemplateBody, TEMPLATE_FENCE, type TemplateLoader } from "./codegen-templates.ts";
 

@@ -28,11 +28,10 @@
     "@pandacss/types": "catalog:",
     "@types/node": "catalog:",
     "typescript": "catalog:",
-    "vite-plus": "catalog:",
-    "vitest": "catalog:"
+    "vite-plus": "catalog:"
   },
   "peerDependencies": {
-    "@pandacss/dev": "*",
-    "@pandacss/preset-base": "*"
+    "@pandacss/dev": ">=2",
+    "@pandacss/preset-base": ">=2"
   }
 }

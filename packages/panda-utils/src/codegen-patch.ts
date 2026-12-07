@@ -93,25 +93,28 @@ export interface ArtifactPatchContributor {
 }
 
 /**
- * Walk a Panda `Artifact[]` array, find the `css-fn` artifact's `css.d.ts`
- * and `css.mjs` files, and rewrite their `code` by running the contributor
- * through the appliers.
+ * Walk Panda's `codegen:prepare` artifact list, find the `css` artifact's
+ * `css/css.d.ts` and `css/css.js` files, and rewrite their `code` by running
+ * the contributor through the appliers.
+ *
+ * Panda v2 names the artifact `css` and gives each file an outdir-relative
+ * `path` (`css/css.d.ts`, `css/css.js`). The runtime file is matched on
+ * either `.js` or `.mjs` so a custom `outExtension` still gets patched.
  */
 export function patchPandaArtifacts(
   artifacts: PandaArtifact[],
   contributor: ArtifactPatchContributor,
 ): PandaArtifact[] {
   return artifacts.map((artifact) => {
-    if (artifact.id !== "css-fn") return artifact;
+    if (artifact.id !== CSS_ARTIFACT_ID) return artifact;
     return {
       ...artifact,
       files: artifact.files.map((file) => {
-        if (file.code === undefined) return file;
-        if (file.file === "css.d.ts" && contributor.dtsPatchesFor) {
+        if (isCssDtsPath(file.path) && contributor.dtsPatchesFor) {
           const patches = contributor.dtsPatchesFor(file.code);
           return { ...file, code: applyCssDtsPatches(file.code, patches) };
         }
-        if (file.file === "css.mjs" && contributor.mjsPatchesFor) {
+        if (isCssRuntimePath(file.path) && contributor.mjsPatchesFor) {
           const patches = contributor.mjsPatchesFor(file.code);
           return { ...file, code: applyCssMjsPatches(file.code, patches) };
         }
@@ -121,48 +124,30 @@ export function patchPandaArtifacts(
   });
 }
 
-export type PandaArtifactId =
-  | "helpers"
-  | "keyframes"
-  | "design-tokens"
-  | "types"
-  | "css-fn"
-  | "cva"
-  | "sva"
-  | "cx"
-  | "create-recipe"
-  | "recipes"
-  | "recipes-index"
-  | "patterns"
-  | "patterns-index"
-  | "jsx-is-valid-prop"
-  | "jsx-helpers"
-  | "jsx-factory"
-  | "jsx-patterns"
-  | "jsx-create-style-context"
-  | "jsx-patterns-index"
-  | "css-index"
-  | "themes"
-  | "package.json"
-  | "types-jsx"
-  | "types-entry"
-  | "types-styles"
-  | "types-conditions"
-  | "types-gen"
-  | "types-gen-system"
-  | "static-css"
-  | "styles.css"
-  | "styles"
-  | `recipes.${string}`
-  | `patterns.${string}`;
+/** Panda v2 artifact id for the `css()` function files. */
+export const CSS_ARTIFACT_ID = "css";
 
-export interface PandaArtifactFile {
-  file: string;
-  code: string | undefined;
+function isCssDtsPath(path: string): boolean {
+  return /(^|\/)css\.d\.(ts|mts)$/.test(path);
 }
 
+function isCssRuntimePath(path: string): boolean {
+  return /(^|\/)css\.(js|mjs)$/.test(path);
+}
+
+/**
+ * Mirrors `CodegenPrepareFile` from `@pandacss/types` (v2). Kept structural
+ * so this package doesn't take a dependency on Panda's types.
+ */
+export interface PandaArtifactFile {
+  /** Path relative to the outdir, e.g. `css/css.d.ts`. */
+  path: string;
+  code: string;
+  dependencies: string[];
+}
+
+/** Mirrors `CodegenPrepareArtifact` from `@pandacss/types` (v2). */
 export interface PandaArtifact {
-  id: PandaArtifactId;
-  dir?: string[];
+  id: string;
   files: PandaArtifactFile[];
 }
