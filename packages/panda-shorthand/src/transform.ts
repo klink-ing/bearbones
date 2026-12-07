@@ -144,10 +144,16 @@ export interface TransformResult {
   content: string | undefined;
 }
 
+/**
+ * Source text a file must contain for this transform to do anything: a
+ * styled-system import. The Panda and Vite hooks pass it as a hook filter
+ * so non-matching files never reach JS; the transform re-checks it to skip
+ * a Babel parse when called directly.
+ */
+export const TRANSFORM_CODE_FILTER = /styled-system/;
+
 export function transform(input: TransformInput): TransformResult {
-  // Cheap early-exit: if the file doesn't reference styled-system at all,
-  // we have nothing to lower. Saves a Babel parse on most files.
-  if (!input.source.includes("styled-system")) {
+  if (!TRANSFORM_CODE_FILTER.test(input.source)) {
     return { content: undefined };
   }
 

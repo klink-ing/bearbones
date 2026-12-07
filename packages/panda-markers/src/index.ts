@@ -28,8 +28,8 @@
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, resolve as resolvePath } from "node:path";
 import { definePlugin } from "@pandacss/dev";
-import { patchPandaArtifacts, type PandaArtifact } from "@klinking/panda-utils";
-import { transform } from "./transform.ts";
+import { patchPandaArtifacts, SCRIPT_ID_FILTER, type PandaArtifact } from "@klinking/panda-utils";
+import { transform, TRANSFORM_CODE_FILTER } from "./transform.ts";
 import { markersPatchContributor } from "./codegen-patch.ts";
 import { hydrateConditions, serializeConditions, setConditions } from "./conditions-stash.ts";
 
@@ -84,16 +84,15 @@ function buildHooks() {
       const cwd = (config.cwd as string | undefined) ?? process.cwd();
       writeCache(cwd, CONDITIONS_CACHE_REL_PATH, serializeConditions());
     },
-    "parser:before": ({
-      filePath,
-      content,
-    }: {
-      filePath: string;
-      content: string;
-    }): string | void => {
-      const result = transform({ filePath, source: content });
-      if (result.content === undefined) return;
-      return result.content;
+    // The code filter lets Panda's native engine skip files that can't
+    // contain anything to lower without calling into JS.
+    "parser:before": {
+      filter: { code: { include: TRANSFORM_CODE_FILTER } },
+      handler: ({ filePath, content }: { filePath: string; content: string }): string | void => {
+        const result = transform({ filePath, source: content });
+        if (result.content === undefined) return;
+        return result.content;
+      },
     },
     "codegen:prepare": ({ artifacts }: { artifacts: PandaArtifact[] }): PandaArtifact[] => {
       return patchPandaArtifacts(artifacts, markersPatchContributor);
@@ -136,7 +135,10 @@ export function markersVitePlugin(_options: MarkersVitePluginOptions = {}): {
   name: string;
   enforce: "pre";
   configResolved: (config: { root: string }) => void;
-  transform: (code: string, id: string) => { code: string; map: null } | null;
+  transform: {
+    filter: { id: RegExp; code: RegExp };
+    handler: (code: string, id: string) => { code: string; map: null } | null;
+  };
 } {
   let cwd = process.cwd();
   let hydrated = false;
@@ -148,15 +150,20 @@ export function markersVitePlugin(_options: MarkersVitePluginOptions = {}): {
       readCache(cwd, CONDITIONS_CACHE_REL_PATH, hydrateConditions);
       hydrated = true;
     },
-    transform(code: string, id: string) {
-      if (!/\.(?:tsx?|jsx?|mts|cts|mtsx?|ctsx?)$/.test(id)) return null;
-      if (!hydrated) {
-        readCache(cwd, CONDITIONS_CACHE_REL_PATH, hydrateConditions);
-        hydrated = true;
-      }
-      const result = transform({ filePath: id, source: code });
-      if (result.content === undefined) return null;
-      return { code: result.content, map: null };
+    transform: {
+      // Vite 6.3+ / Rolldown apply the filter before calling the handler.
+      // The handler re-checks the id for older Vite versions.
+      filter: { id: SCRIPT_ID_FILTER, code: TRANSFORM_CODE_FILTER },
+      handler(code: string, id: string) {
+        if (!SCRIPT_ID_FILTER.test(id)) return null;
+        if (!hydrated) {
+          readCache(cwd, CONDITIONS_CACHE_REL_PATH, hydrateConditions);
+          hydrated = true;
+        }
+        const result = transform({ filePath: id, source: code });
+        if (result.content === undefined) return null;
+        return { code: result.content, map: null };
+      },
     },
   };
 }
@@ -172,7 +179,7 @@ export {
   setConditions,
   listConditionsWithAnchor,
 } from "./conditions-stash.ts";
-export { transform } from "./transform.ts";
+export { transform, TRANSFORM_CODE_FILTER } from "./transform.ts";
 export {
   buildCssDtsPatches,
   buildCssMjsPatches,

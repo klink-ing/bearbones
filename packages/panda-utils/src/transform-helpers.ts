@@ -32,6 +32,12 @@ export function emptyBindings(): ImportBindings {
 }
 
 /**
+ * Module ids the lowering transforms handle: JS/TS sources, with or without
+ * JSX. Used as the Vite `transform` hook filter.
+ */
+export const SCRIPT_ID_FILTER = /\.[cm]?[jt]sx?$/;
+
+/**
  * Determine if an import source resolves to a styled-system module.
  *
  * Both `css` and `marker` come from `styled-system/css`; `cva`/`sva` come
