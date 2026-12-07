@@ -7,9 +7,9 @@ Everything else — atomic extraction, conditions, tokens, recipes, the runtime
 helpers — comes from Panda unchanged.
 
 > **Status: MVP.** The two extensions work end-to-end with token resolution,
-> descendant-selector marker rules, and a passing transform test suite. The
-> utility vocabulary is narrow (single-digit families per scale) and the type
-> generator is still a skeleton. See [Follow-ups](#follow-ups).
+> descendant-selector marker rules, typed `css()` signatures, and a passing
+> transform test suite. The set of utility families is still narrow. See
+> [Follow-ups](#follow-ups).
 
 ## What's new vs. Panda
 
@@ -20,6 +20,8 @@ Tailwind-flavored utility strings, freely mixed with the object form. Multi-arg
 merge semantics are unchanged from Panda.
 
 ```ts
+import { css } from "../styled-system/css";
+
 css("p-4", "bg-blue-500"); // utility strings only
 css({ p: 4, bg: "blue.500" }); // object form (Panda's default)
 css("p-4", { _hover: "bg-blue-500" }); // mixed
@@ -42,15 +44,18 @@ prone to typos and accidental collision.
 
 ```ts
 // markers.ts
-import { marker } from "bearbones";
+import { marker } from "../styled-system/css";
 export const cardMarker = marker("card");
 ```
 
 ```tsx
 // Card.tsx
+import { css, cx } from "../styled-system/css";
+import { cardMarker } from "./markers";
+
 <article className={cx(css("p-4"), cardMarker.anchor)}>
   <h2 className={css("text-lg", { [cardMarker.hover]: "text-blue-500" })}>{title}</h2>
-</article>
+</article>;
 ```
 
 The parent applies `cardMarker.anchor`. The child styles itself when _its_
@@ -140,15 +145,19 @@ vp run website#dev                 # demo at http://localhost:5173
 
 ## Follow-ups
 
-Tracked in the design spec:
-
-- **Facade rewriting.** `import { css } from 'bearbones'` should resolve to
-  the host project's `styled-system/css`. Today consumers import from the
-  relative path directly.
-- **Wider utility vocabulary.** The MVP ships single-digit families/scales for
-  spacing, colors, type, radii, shadows. Adding entries means appending to the
-  scale arrays in `packages/panda-shorthand/src/utility-map.ts` — both the
-  runtime map and the `BearbonesUtilityName` type derive from those arrays.
+- **Facade import** ([#25](https://github.com/klink-ing/bearbones/issues/25)).
+  `css`, `cx` and `marker` should be importable from a package under the
+  `@klinking` scope that resolves to the host project's `styled-system/css`.
+  Today consumers import from the generated directory by relative path, as
+  in the examples above.
+- **More utility families** ([#23](https://github.com/klink-ing/bearbones/issues/23),
+  [#24](https://github.com/klink-ing/bearbones/issues/24)). Scale values
+  already come from the host's resolved Panda tokens: a token added to your
+  preset makes the matching `p-X`, `bg-X`, `text-X` utility valid with no
+  change here. What's narrow is the set of families. Spacing, color, font
+  size and weight, radius and shadow prefixes exist, plus a handful of layout
+  keywords; sizing, position, inset, z-index, line-height, letter-spacing,
+  border width and opacity don't yet.
 
 Done:
 
