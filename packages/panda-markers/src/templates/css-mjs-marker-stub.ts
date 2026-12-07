@@ -19,7 +19,7 @@ export function marker(_id) {
   throw new Error(
     "@klinking/panda-markers: marker() was called at runtime. " +
       "This usually means the markers transform did not run before this module. " +
-      "Verify Panda's plugins include markersPlugin() (or hooks include markersHooks()) " +
+      "Verify your Vite config includes markersVitePlugin() " +
       "and that the file imports `marker` from 'styled-system/css'.",
   );
 }
