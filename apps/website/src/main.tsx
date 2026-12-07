@@ -1,7 +1,7 @@
-// Bearbones demo entry point. The styled-system import pulls in Panda's
-// generated atomic CSS (which includes everything bearbones extracted) so the
+// Bearbones demo entry point. `@pandacss/vite` fills `index.css` with the
+// generated atomic CSS (including everything bearbones extracted), so the
 // classes referenced by Demo.tsx have rules to apply.
-import "../styled-system/styles.css";
+import "./index.css";
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import { Demo } from "./Demo.tsx";

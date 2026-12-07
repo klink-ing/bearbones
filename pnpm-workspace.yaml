@@ -9,6 +9,7 @@ catalog:
   "@pandacss/dev": ^2.6.0
   "@pandacss/preset-base": ^2.6.0
   "@pandacss/preset-panda": ^2.6.0
+  "@pandacss/vite": ^2.6.0
   "@types/node": ^26
   "@types/react": ^19.3.3
   "@types/react-dom": ^19.3.0

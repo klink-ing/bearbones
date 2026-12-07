@@ -73,18 +73,20 @@ ancestor.
 
 ## How it plugs into Panda
 
-Two integration points share one transform implementation, so the same
-lowering runs in both the static-extraction path and the dev-server JS path.
+Requires Panda 2. Each extension ships as its own package with a Panda plugin
+and a Vite plugin that share one transform, so the same lowering runs during
+Panda's extraction and in the JavaScript sent to the browser.
 
 ```ts
 // panda.config.ts
 import { defineConfig } from "@pandacss/dev";
-import { bearbonesPreset } from "@bearbones/preset";
-import { bearbonesHooks } from "@bearbones/vite";
+import { markersPreset, markersPlugin } from "@klinking/panda-markers";
+import { shorthandPlugin } from "@klinking/panda-shorthand";
 
 export default defineConfig({
-  conditions: bearbonesPreset().conditions,
-  hooks: bearbonesHooks(),
+  presets: ["@pandacss/preset-base", "@pandacss/preset-panda"],
+  conditions: markersPreset().conditions,
+  plugins: [markersPlugin(), shorthandPlugin()],
   // ...your Panda config
 });
 ```
@@ -93,39 +95,47 @@ export default defineConfig({
 // vite.config.ts
 import { defineConfig } from "vite";
 import react from "@vitejs/plugin-react";
-import { bearbonesVitePlugin } from "@bearbones/vite";
+import pandacss from "@pandacss/vite";
+import { markersVitePlugin } from "@klinking/panda-markers";
+import { shorthandVitePlugin } from "@klinking/panda-shorthand";
 
 export default defineConfig({
-  plugins: [bearbonesVitePlugin(), react()],
+  plugins: [pandacss({ transform: true }), markersVitePlugin(), shorthandVitePlugin(), react()],
 });
 ```
 
-`bearbonesHooks()` lowers source during Panda's `parser:before` pass so the
-emitted `styles.css` contains the right atomic rules. `bearbonesVitePlugin()`
-runs the same lowering on TSX modules headed for the browser so runtime calls
-to `css('p-4', ...)` resolve correctly. Both paths are required for the
-extensions to work end-to-end.
+The Panda plugins lower source in `parser:before`, so the generated CSS has
+the right atomic rules, and patch the generated `css.d.ts` in
+`codegen:prepare`, so `css()` accepts utility strings and marker keys.
+
+`@pandacss/vite` is optional. With `transform: true` it compiles static
+`css()` calls to class strings at build time, applying the bearbones
+`parser:before` hooks as it does. The bearbones Vite plugins are still
+required alongside it: Panda leaves `marker("id")` declarations and `css()`
+calls with runtime values untouched, and those need lowering before they
+reach the browser. Without `@pandacss/vite`, run `panda` (or `panda --watch`)
+next to Vite and import `styled-system/styles.css`.
 
 ## Repository layout
 
 ```
 apps/website/             End-to-end demo + visual proof
 packages/
-  bearbones/              Public facade — cx, marker, type re-exports
-  bearbones-preset/       Panda preset
-  bearbones-vite/         Lowering transform + css.d.ts patcher (Panda hooks + Vite plugin)
+  panda-markers/          @klinking/panda-markers: typed parent-state markers
+  panda-shorthand/        @klinking/panda-shorthand: utility strings in css()
+  panda-utils/            Private helpers shared by both (codegen patching, transform scaffolding)
 ```
 
 ## Local development
 
-Node 24+ (the active LTS) and pnpm 10. Install [Vite+'s `vp`
+Node 26+ and pnpm 12. Install [Vite+'s `vp`
 CLI](https://viteplus.dev/guide/install) globally, then:
 
 ```bash
-pnpm install                       # also runs `vp config` via prepare
-pnpm run check                     # CI gates on this
-pnpm run fix                       # oxfmt auto-format
-pnpm run dev                       # demo at http://localhost:5173
+vp install                         # also runs `vp config` via prepare
+vp run check                       # CI gates on this
+vp run fix                         # oxfmt auto-format
+vp run website#dev                 # demo at http://localhost:5173
 ```
 
 ## Follow-ups
@@ -137,13 +147,14 @@ Tracked in the design spec:
   relative path directly.
 - **Wider utility vocabulary.** The MVP ships single-digit families/scales for
   spacing, colors, type, radii, shadows. Adding entries means appending to the
-  scale arrays in `packages/bearbones-vite/src/utility-map.ts` — both the
+  scale arrays in `packages/panda-shorthand/src/utility-map.ts` — both the
   runtime map and the `BearbonesUtilityName` type derive from those arrays.
 
 Done:
 
 - ~~**Type augmentation.**~~ The demo no longer needs a `TypedCss` cast.
-  `@bearbones/vite`'s `codegen:prepare` hook patches Panda's emitted
+  The plugins' `codegen:prepare` hooks patch Panda's emitted
   `styled-system/css/css.d.ts` directly, widening the `css()` signature to
   accept utility strings + marker condition keys. See
-  `packages/bearbones-vite/src/codegen-patch.ts`.
+  `packages/panda-markers/src/codegen-patch.ts` and
+  `packages/panda-shorthand/src/codegen-patch.ts`.
