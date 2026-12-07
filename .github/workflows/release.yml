@@ -1,0 +1,93 @@
+name: Release
+
+# Publishes from the release ladder: main → @alpha, beta → @beta,
+# stable → @latest. After a release on stable or beta, brings the released
+# commit down into the branches below it when they don't have it (a hotfix).
+# See https://github.com/klink-ing/release-kit.
+
+on:
+  push:
+    branches: [main, beta, stable]
+  workflow_dispatch:
+
+permissions: {}
+
+# One run per branch at a time, so two semantic-release runs never pick the
+# same version. A newer push waits rather than cancelling the run in progress;
+# if several are waiting, only the newest runs, and it releases everything.
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  release:
+    name: Release
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      issues: write
+      pull-requests: write
+      id-token: write
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+
+      # >>> This repo's toolchain and build. Leave pnpm on PATH: the package
+      # is published with it. Edit freely; the scaffold never overwrites it.
+      - name: Set up Vite+
+        uses: voidzero-dev/setup-vp@v1.21.2
+        with:
+          node-version-file: package.json
+          run-install: true
+          registry-url: "https://registry.npmjs.org"
+
+      - name: Build packages
+        run: vp run @klinking/panda-markers#build && vp run @klinking/panda-shorthand#build
+      # <<<
+
+      - name: Release
+        uses: klink-ing/release-kit/actions/release@ec69e047cf48e51ced10fca6510a7bb78b3edb23 # v1.6.0
+        with:
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          integration-branch: main
+          pkg-roots: |
+            packages/panda-markers
+            packages/panda-shorthand
+          tag-format: v${version}
+
+  sync:
+    name: Sync release branches
+    needs: release
+    if: github.ref_name == 'stable' || github.ref_name == 'beta'
+    runs-on: ubuntu-latest
+    environment: branch-bot
+    permissions: {}
+    outputs:
+      conflicts: ${{ steps.sync.outputs.conflicts }}
+      failed: ${{ steps.sync.outputs.failed }}
+    steps:
+      - name: Sync
+        id: sync
+        uses: klink-ing/release-kit/actions/sync@ec69e047cf48e51ced10fca6510a7bb78b3edb23 # v1.6.0
+        with:
+          client-id: ${{ vars.RELEASE_BOT_CLIENT_ID }}
+          private-key: ${{ secrets.RELEASE_BOT_PRIVATE_KEY }}
+          integration-branch: main
+
+  report:
+    name: Report failures
+    needs: [release, sync]
+    if: failure()
+    runs-on: ubuntu-latest
+    permissions:
+      issues: write
+    steps:
+      - name: Open or update issues
+        uses: klink-ing/release-kit/actions/report-failure@ec69e047cf48e51ced10fca6510a7bb78b3edb23 # v1.6.0
+        with:
+          release-result: ${{ needs.release.result }}
+          sync-result: ${{ needs.sync.result }}
+          conflicts: ${{ needs.sync.outputs.conflicts }}
+          failed: ${{ needs.sync.outputs.failed }}
