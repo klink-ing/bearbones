@@ -74,6 +74,19 @@ export const x = css({ _hover: ["bg-blue-500", "text-white"] });
     expect(result.content).toContain('"_hover":{"bg":"blue.500","color":"white"}');
   });
 
+  it("lowers utility strings inside nested arrays (Panda 2 StyleList)", () => {
+    const result = transform({
+      filePath: "/virtual/file.tsx",
+      source: `
+import { css } from "../styled-system/css";
+export const x = css(["p-4", ["bg-blue-500", ["text-white"]]]);
+      `.trim(),
+    });
+    expect(result.content).toContain('"p":"4"');
+    expect(result.content).toContain('"bg":"blue.500"');
+    expect(result.content).toContain('"color":"white"');
+  });
+
   it("passes through files with no styled-system imports unchanged", () => {
     const source = "export const x = 1;";
     const result = transform({
