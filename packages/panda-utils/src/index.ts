@@ -141,6 +141,7 @@ export {
   isStyledSystemSource,
   literalStringArg,
   parseSource,
+  SCRIPT_ID_FILTER,
   trackReBindings,
   walk,
   type ImportBindings,

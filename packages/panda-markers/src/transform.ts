@@ -385,11 +385,16 @@ export interface TransformResult {
   content: string | undefined;
 }
 
+/**
+ * Source text a file must contain for this transform to do anything: a
+ * `marker` reference or a styled-system import. The Panda and Vite hooks
+ * pass it as a hook filter so non-matching files never reach JS; the
+ * transform re-checks it to skip a Babel parse when called directly.
+ */
+export const TRANSFORM_CODE_FILTER = /marker|styled-system/;
+
 export function transform(input: TransformInput): TransformResult {
-  // Cheap early-exit: if the file references neither `marker(` nor a
-  // styled-system path, nothing markers-relevant is here. Saves a Babel
-  // parse on most files.
-  if (!input.source.includes("marker") && !input.source.includes("styled-system")) {
+  if (!TRANSFORM_CODE_FILTER.test(input.source)) {
     return { content: undefined };
   }
 
