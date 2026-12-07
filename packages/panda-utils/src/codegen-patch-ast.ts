@@ -5,7 +5,7 @@
  * Parses Panda's `css.d.ts` source with `@babel/parser` (TypeScript mode)
  * and walks the program body to locate two nodes by their AST shape:
  *
- *   1. The `import type { SystemStyleObject } from '../types/index'`
+ *   1. The `import type { SystemStyleObject } from '../types/system'`
  *      declaration. Plugin-injected blocks splice in immediately after it.
  *
  *   2. The `type Styles = SystemStyleObject | undefined | null | false`
@@ -20,6 +20,8 @@
  */
 
 import { parse } from "@babel/parser";
+
+const SYSTEM_TYPES_IMPORT = "../types/system";
 
 export interface CssDtsAnchors {
   /** Byte offset immediately after the `SystemStyleObject` import (insertion point). */
@@ -54,7 +56,7 @@ export function locateCssDtsAnchors(source: string): CssDtsAnchors {
   let stylesEnd: number | undefined;
 
   for (const node of ast.program.body) {
-    if (node.type === "ImportDeclaration" && node.source.value === "../types/index") {
+    if (node.type === "ImportDeclaration" && node.source.value === SYSTEM_TYPES_IMPORT) {
       const hasSystemStyleObject = node.specifiers.some(
         (s) => s.type === "ImportSpecifier" && s.local.name === "SystemStyleObject",
       );
@@ -72,7 +74,7 @@ export function locateCssDtsAnchors(source: string): CssDtsAnchors {
   if (importEnd === undefined) {
     throw new Error(
       `@klinking/panda-utils codegen-patch: expected \`SystemStyleObject\` import not found in css.d.ts.\n` +
-        `Looking for: an \`import\` declaration from "../types/index" that names \`SystemStyleObject\`.\n` +
+        `Looking for: an \`import\` declaration from "../types/system" that names \`SystemStyleObject\`.\n` +
         `If Panda changed the import path or specifier name, update the matcher.`,
     );
   }

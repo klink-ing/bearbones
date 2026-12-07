@@ -2,3 +2,4 @@
 # Inlines src/templates/*.ts as string constants so the bundle has no
 # runtime fs reads or import.meta.url reliance.
 src/templates.generated.ts
+.vitest/

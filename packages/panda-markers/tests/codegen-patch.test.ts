@@ -2,7 +2,7 @@ import { execFileSync } from "node:child_process";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { describe, it, expect } from "vitest";
+import { describe, it, expect } from "vite-plus/test";
 import {
   applyCssDtsPatches,
   applyCssMjsPatches,
@@ -27,10 +27,10 @@ const SAMPLE_CONDITIONS = [
 ] as const;
 
 const PKG_DIR = join(fileURLToPath(new URL(".", import.meta.url)), "..");
-const OXFMT_BIN = join(PKG_DIR, "..", "..", "node_modules", ".bin", "oxfmt");
+const VP_BIN = join(PKG_DIR, "..", "..", "node_modules", ".bin", "vp");
 
 function format(source: string, filename = "css.d.ts"): string {
-  return execFileSync(OXFMT_BIN, [`--stdin-filepath=${filename}`], {
+  return execFileSync(VP_BIN, ["fmt", `--stdin-filepath=${filename}`], {
     input: source,
     cwd: PKG_DIR,
     encoding: "utf8",
@@ -146,28 +146,32 @@ describe("buildCssMjsPatches", () => {
 });
 
 describe("patchPandaArtifacts (markers contributor)", () => {
-  it("patches both the css.d.ts file and the css.mjs file inside the css-fn artifact", () => {
+  it("patches both the css.d.ts file and the css.mjs file inside the css artifact", () => {
     const artifacts: PandaArtifact[] = [
       {
-        id: "css-fn",
+        id: "css",
         files: [
-          { file: "css.d.ts", code: FIXTURE_SOURCE },
-          { file: "css.mjs", code: "/* runtime */\nexport const css = ...;\n" },
+          { path: "css/css.d.ts", code: FIXTURE_SOURCE, dependencies: [] },
+          {
+            path: "css/css.js",
+            code: "/* runtime */\nexport const css = ...;\n",
+            dependencies: [],
+          },
         ],
       },
     ];
     const out = patchPandaArtifacts(artifacts, markersPatchContributor);
-    const cssDts = out[0]?.files.find((f) => f.file === "css.d.ts");
+    const cssDts = out[0]?.files.find((f) => f.path === "css/css.d.ts");
     expect(cssDts?.code).toContain("BearbonesMarker");
-    const cssMjs = out[0]?.files.find((f) => f.file === "css.mjs");
-    expect(cssMjs?.code).toContain("export function marker(_id)");
+    const cssJs = out[0]?.files.find((f) => f.path === "css/css.js");
+    expect(cssJs?.code).toContain("export function marker(_id)");
   });
 
   it("leaves unrelated artifacts unchanged", () => {
     const artifacts: PandaArtifact[] = [
       {
         id: "cva",
-        files: [{ file: "cva.d.ts", code: "// cva content" }],
+        files: [{ path: "css/cva.d.ts", code: "// cva content", dependencies: [] }],
       },
     ];
     const out = patchPandaArtifacts(artifacts, markersPatchContributor);

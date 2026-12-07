@@ -1,8 +1,7 @@
 // Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
 
 exports[`buildCssDtsPatches > matches snapshot for a representative condition list 1`] = `
-"/* eslint-disable */
-import type { SystemStyleObject } from "../types/index";
+"import type { SystemStyleObject } from "../types/system";
 
 type Styles = SystemStyleObject | undefined | null | false;
 
@@ -64,17 +63,19 @@ export interface BearbonesMarker<Id extends string = string> extends BearbonesMa
 
 export declare function marker<Id extends string>(id: Id): BearbonesMarker<Id>;
 
+type StyleList = Styles | StyleList[];
+
 interface CssRawFunction {
   (styles: Styles): SystemStyleObject;
-  (styles: Styles[]): SystemStyleObject;
-  (...styles: Array<Styles | Styles[]>): SystemStyleObject;
+  (styles: StyleList[]): SystemStyleObject;
+  (...styles: StyleList[]): SystemStyleObject;
   (styles: Styles): SystemStyleObject;
 }
 
 interface CssFunction {
   (styles: Styles): string;
-  (styles: Styles[]): string;
-  (...styles: Array<Styles | Styles[]>): string;
+  (styles: StyleList[]): string;
+  (...styles: StyleList[]): string;
   (styles: Styles): string;
 
   raw: CssRawFunction;

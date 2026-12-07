@@ -2,7 +2,7 @@ import { execFileSync } from "node:child_process";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { describe, it, expect } from "vitest";
+import { describe, it, expect } from "vite-plus/test";
 import { applyCssDtsPatches, patchPandaArtifacts, type PandaArtifact } from "@klinking/panda-utils";
 import { buildCssDtsPatches, shorthandPatchContributor } from "../src/codegen-patch.ts";
 import { loadTemplate } from "../src/codegen-templates.ts";
@@ -17,10 +17,10 @@ const FIXTURE_SOURCE = readFileSync(FIXTURE_PATH, "utf8");
 const SAMPLE_UTILITIES = ["p-4", "bg-blue-500", "flex"] as const;
 
 const PKG_DIR = join(fileURLToPath(new URL(".", import.meta.url)), "..");
-const OXFMT_BIN = join(PKG_DIR, "..", "..", "node_modules", ".bin", "oxfmt");
+const VP_BIN = join(PKG_DIR, "..", "..", "node_modules", ".bin", "vp");
 
 function format(source: string, filename = "css.d.ts"): string {
-  return execFileSync(OXFMT_BIN, [`--stdin-filepath=${filename}`], {
+  return execFileSync(VP_BIN, ["fmt", `--stdin-filepath=${filename}`], {
     input: source,
     cwd: PKG_DIR,
     encoding: "utf8",
@@ -61,10 +61,8 @@ describe("buildCssDtsPatches", () => {
 
   it("imports the Panda helper types it references", () => {
     const patched = format(patchDts(FIXTURE_SOURCE, SAMPLE_UTILITIES));
-    expect(patched).toContain('import type { Nested, Conditions } from "../types/conditions";');
-    expect(patched).toContain('import type { Selectors, AnySelector } from "../types/selectors";');
     expect(patched).toContain(
-      'import type { SystemProperties, CssVarProperties } from "../types/style-props";',
+      'import type { Condition, CssVarProperties, Selector, SystemProperties } from "../types/system";',
     );
   });
 
@@ -104,44 +102,37 @@ describe("buildCssDtsPatches", () => {
 });
 
 describe("patchPandaArtifacts (shorthand contributor)", () => {
-  it("patches the css.d.ts file inside the css-fn artifact", () => {
+  it("patches the css.d.ts file inside the css artifact", () => {
     const artifacts: PandaArtifact[] = [
       {
-        id: "css-fn",
+        id: "css",
         files: [
-          { file: "css.d.ts", code: FIXTURE_SOURCE },
-          { file: "css.mjs", code: "/* runtime */\nexport const css = ...;\n" },
+          { path: "css/css.d.ts", code: FIXTURE_SOURCE, dependencies: [] },
+          {
+            path: "css/css.js",
+            code: "/* runtime */\nexport const css = ...;\n",
+            dependencies: [],
+          },
         ],
       },
     ];
     const out = patchPandaArtifacts(artifacts, shorthandPatchContributor);
-    const cssDts = out[0]?.files.find((f) => f.file === "css.d.ts");
+    const cssDts = out[0]?.files.find((f) => f.path === "css/css.d.ts");
     expect(cssDts?.code).toContain("BearbonesSystemStyleObject");
     // Shorthand does NOT touch the runtime artifact — only types.
-    const cssMjs = out[0]?.files.find((f) => f.file === "css.mjs");
-    expect(cssMjs?.code).toBe("/* runtime */\nexport const css = ...;\n");
+    const cssJs = out[0]?.files.find((f) => f.path === "css/css.js");
+    expect(cssJs?.code).toBe("/* runtime */\nexport const css = ...;\n");
   });
 
   it("leaves unrelated artifacts unchanged", () => {
     const artifacts: PandaArtifact[] = [
       {
         id: "cva",
-        files: [{ file: "cva.d.ts", code: "// cva content" }],
+        files: [{ path: "css/cva.d.ts", code: "// cva content", dependencies: [] }],
       },
     ];
     const out = patchPandaArtifacts(artifacts, shorthandPatchContributor);
     expect(out[0]).toEqual(artifacts[0]);
-  });
-
-  it("no-ops when the css.d.ts file has undefined code", () => {
-    const artifacts: PandaArtifact[] = [
-      {
-        id: "css-fn",
-        files: [{ file: "css.d.ts", code: undefined }],
-      },
-    ];
-    const out = patchPandaArtifacts(artifacts, shorthandPatchContributor);
-    expect(out).toEqual(artifacts);
   });
 });
 

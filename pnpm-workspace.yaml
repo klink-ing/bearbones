@@ -4,32 +4,27 @@ packages:
   - tools/*
 
 catalog:
-  "@babel/parser": ^7.25.0
-  "@bramus/specificity": ^2.4.2
-  "@pandacss/dev": ^1.10.0
-  "@pandacss/preset-base": ^1.10.0
-  "@pandacss/types": ^1.10.0
-  "@types/node": ^24
-  "@types/react": ^19.2.14
-  "@types/react-dom": ^19.2.3
-  "@vitejs/plugin-react": ^6.0.1
-  fast-glob: ^3.3.0
-  magic-string: ^0.30.0
-  react: ^19.2.5
-  react-dom: ^19.2.5
-  typescript: ^6.0.2
-  vite: npm:@voidzero-dev/vite-plus-core@latest
-  vite-plus: ^0.1.20
-  vitest: npm:@voidzero-dev/vite-plus-test@latest
+  "@babel/parser": ^8.1.5
+  "@bramus/specificity": ^2.4.5
+  "@pandacss/dev": ^2.6.0
+  "@pandacss/preset-base": ^2.6.0
+  "@pandacss/preset-panda": ^2.6.0
+  "@pandacss/types": ^2.6.0
+  "@types/node": ^26
+  "@types/react": ^19.3.3
+  "@types/react-dom": ^19.3.0
+  "@vitejs/plugin-react": ^6.3.1
+  fast-glob: ^3.3.3
+  magic-string: ^1.4.5
+  react: ^19.3.1
+  react-dom: ^19.3.1
+  typescript: ^7.0.2
+  vite: npm:@voidzero-dev/vite-plus-core@8.4.0
+  vite-plus: 1.9.0
 
 catalogMode: strict
 overrides:
-  vite: "catalog:"
-  vitest: "catalog:"
-peerDependencyRules:
-  allowAny:
-    - vite
-    - vitest
-  allowedVersions:
-    vite: "*"
-    vitest: "*"
+  vite@*: "catalog:"
+allowBuilds:
+  # Ships prebuilt platform binaries via optional deps; the node-gyp fallback isn't needed.
+  "@parcel/watcher": false
