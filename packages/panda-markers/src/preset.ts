@@ -11,10 +11,12 @@ import { definePreset } from "@pandacss/dev";
  * relation)` triples.
  */
 const STATIC_CONDITIONS = {
-  // Color scheme — preset-base ships `_dark` already; we re-declare for
-  // documentation and to anchor the contract.
-  _dark: ".dark &, [data-theme='dark'] &",
-  _light: ".light &, [data-theme='light'] &",
+  // Color scheme. preset-base ships `dark: ".dark &"`; this widens it to also
+  // match `[data-theme]`. Keys have no leading underscore: Panda adds it, so
+  // `_dark` here would register a separate `__dark` condition and leave
+  // `_dark` (and `marker._dark`) on preset-base's selector.
+  dark: ".dark &, [data-theme='dark'] &",
+  light: ".light &, [data-theme='light'] &",
 } as const;
 
 export interface MarkersPresetOptions {
