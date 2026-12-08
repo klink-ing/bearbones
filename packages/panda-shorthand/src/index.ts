@@ -21,6 +21,10 @@
  *      them; without it the browser receives raw utility strings and
  *      Panda's runtime can't resolve them.
  *
+ *   5. `typographyPreset()` — optional Panda preset for the
+ *      `type-<use>-<size>[-<weight>]` typography system. The plugin turns
+ *      its `type.*` text styles into `type-*` utility strings.
+ *
  * See the README for `panda.config.ts` and `vite.config.ts` snippets.
  */
 
@@ -86,7 +90,10 @@ export interface ShorthandHooksOptions {
 function buildHooks(): PandaPluginHooks {
   return {
     "config:resolved": ({ config }) => {
-      populateUtilityMapFromTokens(config.theme?.tokens);
+      populateUtilityMapFromTokens({
+        ...config.theme?.tokens,
+        textStyles: config.theme?.textStyles,
+      });
       const cwd = (config.cwd as string | undefined) ?? process.cwd();
       writeCache(cwd, UTILITY_MAP_CACHE_REL_PATH, serializeUtilityMap());
     },
@@ -198,4 +205,12 @@ export {
   serializeUtilityMap,
 } from "./utility-map.ts";
 export { transform, TRANSFORM_CODE_FILTER } from "./transform.ts";
+export {
+  buildTypeTextStyles,
+  DEFAULT_TYPE_USES,
+  typographyPreset,
+  type TypeSize,
+  type TypeUse,
+  type TypographyOptions,
+} from "./typography.ts";
 export { buildCssDtsPatches, shorthandPatchContributor } from "./codegen-patch.ts";

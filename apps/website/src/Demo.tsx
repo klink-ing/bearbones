@@ -95,6 +95,31 @@ export function Demo() {
         </div>
       </div>
 
+      {/*
+        Typography: each `type-<use>-<size>[-<weight>]` sets every text
+        property at once. <b> and <i> follow the nearest type-* ancestor.
+      */}
+      <section className={css("flex", "flex-col", "gap-2", "p-4", "rounded-md", "bg-gray-100")}>
+        <span className={css("type-label-100", "text-gray-500")}>Typography</span>
+        <h2 className={css("type-display-300")}>Display: the brand face</h2>
+        <h3 className={css("type-title-400-heavy")}>
+          Title 400 heavy, with <i>italic</i> inside
+        </h3>
+        <p className={css("type-body-200")}>
+          Body 200 for interface text. Its <b>bold</b> is the quieter medium weight.
+        </p>
+        <p className={css("type-paragraph-300")}>
+          Paragraph 300 is for reading, on looser leading. Its <b>bold</b> is the use&apos;s heavy
+          weight, and <em>emphasis</em> is italic. A{" "}
+          <a href="#typography" className={css("type-bold", "text-blue-500")}>
+            type-bold link
+          </a>{" "}
+          is bold without changing its tag.
+        </p>
+        <p className={css("type-caption-100", "text-gray-500")}>Caption 100: posted 3 hours ago</p>
+        <code className={css("type-code-200")}>type-code-200 sets monospace at 90%</code>
+      </section>
+
       {/* Object form for one-off styles that are outside the utility vocabulary. */}
       <div
         className={css({
