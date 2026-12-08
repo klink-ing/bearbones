@@ -17,6 +17,8 @@
  * `relative`, `overflow-hidden`, …).
  */
 
+import { TYPE_EMPHASIS_FRAGMENTS } from "./typography.ts";
+
 export type StyleFragment = Record<string, unknown>;
 
 /**
@@ -34,6 +36,12 @@ export interface PandaTokens {
   radii?: unknown;
   shadows?: unknown;
   zIndex?: unknown;
+  /**
+   * Not a token category: Panda keeps text styles in `config.theme.textStyles`.
+   * The plugin passes them alongside the tokens so the `type-*` family can
+   * read them like any other.
+   */
+  textStyles?: unknown;
 }
 
 /**
@@ -66,6 +74,13 @@ export interface UtilityFamily {
   dashPath?: boolean;
   /** A bare `{prefix}` utility and the value it lowers to (`rounded` → `md`). */
   bare?: string;
+  /**
+   * Only read tokens under this group, and leave the group out of the
+   * utility name: with group `type`, text style `type.body.200` becomes
+   * `type-body-200` (not `type-type-body-200`) and still lowers to the full
+   * path.
+   */
+  group?: string;
 }
 
 /** Fractions Panda's `width` utilities accept (preset-base `widthValues`). */
@@ -168,6 +183,9 @@ export const FAMILIES: readonly UtilityFamily[] = [
     prefixes: { z: "zIndex" },
     values: ["0", "10", "20", "30", "40", "50", "auto"],
   },
+  // `type-<use>-<size>[-<weight>]` from the `type.*` text styles that
+  // `typographyPreset()` generates (or a project writes by hand).
+  { tokens: "textStyles", group: "type", prefixes: { type: "textStyle" }, dashPath: true },
 ];
 
 /**
@@ -279,11 +297,18 @@ function utilityName(family: UtilityFamily, prefix: string, value: string): stri
 
 /** Add every utility a family produces for the given tokens to the map. */
 function populateFamily(family: UtilityFamily, tokens: PandaTokens): void {
-  const tokenPaths = family.tokens ? collectTokenPaths(tokens[family.tokens]) : [];
-  const values = [...(family.values ?? []), ...tokenPaths];
+  let tokenPaths = family.tokens ? collectTokenPaths(tokens[family.tokens]) : [];
+  // [the value as it appears in the utility name, the value Panda receives]
+  let entries: Array<[string, string]> = tokenPaths.map((path) => [path, path]);
+  if (family.group !== undefined) {
+    const groupPrefix = `${family.group}.`;
+    tokenPaths = tokenPaths.filter((path) => path.startsWith(groupPrefix));
+    entries = tokenPaths.map((path) => [path.slice(groupPrefix.length), path]);
+  }
+  entries = [...(family.values ?? []).map((v): [string, string] => [v, v]), ...entries];
   for (const [prefix, pandaKey] of Object.entries(family.prefixes)) {
-    for (const value of values) {
-      UTILITY_MAP.set(utilityName(family, prefix, value), { [pandaKey]: value });
+    for (const [name, value] of entries) {
+      UTILITY_MAP.set(utilityName(family, prefix, name), { [pandaKey]: value });
     }
     if (family.negative) {
       for (const path of tokenPaths) {
@@ -311,6 +336,13 @@ export function populateUtilityMapFromTokens(tokens: PandaTokens | undefined): v
 
   if (!tokens) return;
   for (const family of FAMILIES) populateFamily(family, tokens);
+
+  // `type-bold`/`type-italic` only mean something inside the type system.
+  if (collectTokenPaths(tokens.textStyles).some((path) => path.startsWith("type."))) {
+    for (const [name, fragment] of Object.entries(TYPE_EMPHASIS_FRAGMENTS)) {
+      UTILITY_MAP.set(name, fragment);
+    }
+  }
 }
 
 /**

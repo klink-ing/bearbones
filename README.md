@@ -71,6 +71,34 @@ Multiple markers nest cleanly — `[rowMarker.hover]` and `[cardMarker.hover]` o
 the same element produce two distinct atomic rules, each driven by its own
 ancestor.
 
+### 3. `type-*` typography
+
+`typographyPreset()` adds a typographic system in which one utility string
+names the role of a piece of text and sets every text property at once:
+family, size, line-height, letter-spacing, weight, variation settings, style
+and transform.
+
+```ts
+css("type-body-200"); // interface text
+css("type-title-400-heavy"); // heading, heavy weight
+css("type-label-100", "text-gray-500"); // mixes with other utilities
+```
+
+The names follow `type-<use>-<size>[-<weight>]`. The default uses are
+`body`, `caption`, `paragraph`, `title`, `label`, `code` and `display`, with
+sizes numbered from 100 (each use's smallest size) and optional `-medium` and
+`-heavy` weights. Only combinations that exist type-check.
+
+Each use's values live in `--type-*` custom properties on `:root`, so you can
+retune a use in one place or override it for a subtree. `<b>` and `<i>` take
+their weight and face from the nearest `type-*` ancestor, and `type-bold` /
+`type-italic` do the same for an element that can't change its tag. An atomic
+utility on the same element (`text-lg`) still wins over the type style.
+
+Pass `typographyPreset({ uses, root })` to replace the uses or change the
+style applied to `html` (default `body-300`). Text styles you write yourself
+under `textStyles.type` become `type-*` utilities too.
+
 ## How it plugs into Panda
 
 Requires Panda 2. Each extension ships as its own package with a Panda plugin
@@ -81,10 +109,10 @@ Panda's extraction and in the JavaScript sent to the browser.
 // panda.config.ts
 import { defineConfig } from "@pandacss/dev";
 import { markersPreset, markersPlugin } from "@klinking/panda-markers";
-import { shorthandPlugin } from "@klinking/panda-shorthand";
+import { shorthandPlugin, typographyPreset } from "@klinking/panda-shorthand";
 
 export default defineConfig({
-  presets: ["@pandacss/preset-base", "@pandacss/preset-panda"],
+  presets: ["@pandacss/preset-base", "@pandacss/preset-panda", typographyPreset()],
   conditions: markersPreset().conditions,
   plugins: [markersPlugin(), shorthandPlugin()],
   // ...your Panda config

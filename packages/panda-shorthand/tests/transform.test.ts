@@ -1,6 +1,6 @@
 import { describe, it, expect, beforeEach } from "vite-plus/test";
 import { transform } from "../src/transform.ts";
-import { populateUtilityMapFromTokens } from "../src/utility-map.ts";
+import { populateUtilityMapFromTokens, resolveUtility } from "../src/utility-map.ts";
 
 // Minimal token tree exercising the same shapes Panda emits — just enough
 // to cover everything the transform tests use (p-4, bg-blue-500, gap, etc.).
@@ -29,6 +29,15 @@ const MOCK_TOKENS = {
   },
   zIndex: {
     modal: { value: 1000 },
+  },
+  textStyles: {
+    xs: { value: { fontSize: "xs" } },
+    type: {
+      body: {
+        "200": { value: { fontSize: "var(--type-body-200-size)" } },
+        "200-medium": { value: { fontSize: "var(--type-body-200-size)" } },
+      },
+    },
   },
 };
 
@@ -203,14 +212,29 @@ describe("utility families", () => {
     ["overflow-hidden", { overflow: "hidden" }],
     ["overflow-x-auto", { overflowX: "auto" }],
     ["overflow-y-scroll", { overflowY: "scroll" }],
+    // Type styles: only the `type.*` text style group, with the group left
+    // out of the name.
+    ["type-body-200", { textStyle: "type.body.200" }],
+    ["type-body-200-medium", { textStyle: "type.body.200-medium" }],
   ])("lowers %s", (utility, expected) => {
     expect(lower(utility)).toBe(JSON.stringify(expected));
   });
 
-  it.each(["-top-0", "top--4", "w-1/7", "h-1/12", "z-15", "-p-4"])(
+  it.each(["-top-0", "top--4", "w-1/7", "h-1/12", "z-15", "-p-4", "type-xs", "type-body-900"])(
     "leaves unknown %s unlowered",
     (utility) => {
       expect(lower(utility) ?? JSON.stringify(utility)).toBe(JSON.stringify(utility));
     },
   );
+});
+
+describe("type-bold / type-italic", () => {
+  it("exist only when the project has type.* text styles", () => {
+    expect(resolveUtility("type-bold")).toMatchObject({
+      fontWeight: "var(--type-bold-weight, bold)",
+    });
+    populateUtilityMapFromTokens({ ...MOCK_TOKENS, textStyles: {} });
+    expect(resolveUtility("type-bold")).toBeUndefined();
+    expect(resolveUtility("type-italic")).toBeUndefined();
+  });
 });

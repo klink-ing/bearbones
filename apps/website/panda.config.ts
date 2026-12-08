@@ -1,6 +1,6 @@
 import { defineConfig } from "@pandacss/dev";
 import { markersPreset, markersPlugin } from "@klinking/panda-markers";
-import { shorthandPlugin } from "@klinking/panda-shorthand";
+import { shorthandPlugin, typographyPreset } from "@klinking/panda-shorthand";
 
 export default defineConfig({
   preflight: true,
@@ -13,7 +13,7 @@ export default defineConfig({
   jsxFramework: "react",
   // Panda v2 no longer injects default presets; list them explicitly to get
   // the token grid, utility shorthands, and `_hover`-style conditions.
-  presets: ["@pandacss/preset-base", "@pandacss/preset-panda"],
+  presets: ["@pandacss/preset-base", "@pandacss/preset-panda", typographyPreset()],
   conditions: markersPreset().conditions,
   // Hook bundles for both plugins. Panda's hook-sharing API
   // (https://panda-css.com/docs/concepts/hooks#sharing-hooks) composes
