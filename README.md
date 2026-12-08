@@ -145,11 +145,11 @@ vp run website#dev                 # demo at http://localhost:5173
 
 ## Follow-ups
 
-- **Facade import** ([#25](https://github.com/klink-ing/bearbones/issues/25)).
-  `css`, `cx` and `marker` should be importable from a package under the
-  `@klinking` scope that resolves to the host project's `styled-system/css`.
-  Today consumers import from the generated directory by relative path, as
-  in the examples above.
+- **Import aliases** ([#25](https://github.com/klink-ing/bearbones/issues/25)).
+  Panda's `importMap` plus tsconfig `paths` lets you import `css` from an
+  alias like `#css` instead of a relative path, but bearbones only lowers
+  calls imported from a path ending in `styled-system/css`, so aliased
+  imports skip lowering today.
 - **More utility families** ([#23](https://github.com/klink-ing/bearbones/issues/23),
   [#24](https://github.com/klink-ing/bearbones/issues/24)). Scale values
   already come from the host's resolved Panda tokens: a token added to your
