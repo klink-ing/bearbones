@@ -1,7 +1,7 @@
 {
   "name": "@klinking/panda-shorthand",
   "version": "0.0.0",
-  "description": "Panda CSS plugin that lowers Tailwind-flavored utility strings (e.g. `css('p-4')`) into Panda's native object form at extraction + dev-server time.",
+  "description": "Write Tailwind-style utility strings in Panda's `css()`, rewritten to object styles at build time with no runtime cost.",
   "homepage": "https://github.com/klink-ing/bearbones/tree/main/packages/panda-shorthand#readme",
   "bugs": "https://github.com/klink-ing/bearbones/issues",
   "license": "MIT",

@@ -1,7 +1,7 @@
 {
   "name": "@klinking/panda-markers",
   "version": "0.0.0",
-  "description": "Panda CSS plugin: typed parent-state markers with relational chains (StyleX-style `.is.<relation>`) compiled to raw selectors at extraction + dev-server time.",
+  "description": "Typed, collision-free parent-state selectors (like Tailwind's named groups) for Panda CSS, compiled away at build time.",
   "homepage": "https://github.com/klink-ing/bearbones/tree/main/packages/panda-markers#readme",
   "bugs": "https://github.com/klink-ing/bearbones/issues",
   "license": "MIT",
