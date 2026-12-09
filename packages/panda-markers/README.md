@@ -10,7 +10,7 @@ Requires Panda 2 (`@pandacss/dev` and `@pandacss/preset-base`).
 
 ## Usage
 
-Declare a marker with `marker()` from Panda's generated `styled-system/css`, as a `const` at the top level of a module. The plugin only rewrites top-level declarations; a `marker()` inside a function or block is left as a call and throws when it runs.
+Declare a marker with `marker()` from Panda's generated `styled-system/css`, as a `const` at the top level of a module. The build fails on a `marker()` call anywhere else, such as inside a function or block.
 
 ```ts
 // markers.ts
