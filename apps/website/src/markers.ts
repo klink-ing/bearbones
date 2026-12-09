@@ -8,3 +8,5 @@ export const cardMarker = marker("card");
 export const rowMarker = marker("row");
 export const outerMarker = marker("outer");
 export const innerMarker = marker("inner");
+// Unlabeled: the build labels it with the variable name (`panelMarker`).
+export const panelMarker = marker();

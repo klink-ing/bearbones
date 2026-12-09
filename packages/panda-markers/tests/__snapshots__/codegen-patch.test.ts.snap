@@ -61,7 +61,15 @@ export interface BearbonesMarker<Id extends string = string> extends BearbonesMa
   <C extends string>(condValue: C): BearbonesMarkerBuilder<Id, C>;
 }
 
-export declare function marker<Id extends string>(id: Id): BearbonesMarker<Id>;
+/**
+ * Declares a marker. \`label\` is the readable part of its anchor class.
+ * Without one, the build uses the name of the variable the marker is
+ * assigned to, which TypeScript can't see, so the types use a fixed
+ * \`<LABEL>\` placeholder (as they use \`<HASH>\` for the hash). A literal keeps
+ * marker selectors usable as computed keys next to other style properties.
+ */
+export declare function marker<Id extends string>(label: Id): BearbonesMarker<Id>;
+export declare function marker(): BearbonesMarker<"<LABEL>">;
 
 type StyleList = Styles | StyleList[];
 

@@ -16,7 +16,7 @@
  */
 
 import { css } from "../../styled-system/css";
-import { cardMarker } from "../markers.ts";
+import { cardMarker, panelMarker } from "../markers.ts";
 
 // --- Valid forms --------------------------------------------------------
 
@@ -81,6 +81,17 @@ css({
   [cardMarker._hover.is.ancestor]: "text-blue-500",
   padding: "4",
 });
+
+// An unlabeled marker gets its label from its variable name at build time.
+// TypeScript can't see that name, so the types use a `<LABEL>` placeholder,
+// which keeps the key a literal next to other properties.
+css({
+  [panelMarker._hover.is.ancestor]: "text-blue-500",
+  padding: "4",
+});
+const _unlabeled: ":where(.bearbones-marker-<LABEL>_<HASH>:is(:hover, [data-hover])) &" =
+  panelMarker._hover.is.ancestor;
+void _unlabeled;
 
 // --- Literal-string evaluation -----------------------------------------
 //

@@ -10,7 +10,7 @@ Requires Panda 2 (`@pandacss/dev` and `@pandacss/preset-base`).
 
 ## Usage
 
-Declare a marker with `marker()` from Panda's generated `styled-system/css`:
+Declare a marker with `marker()` from Panda's generated `styled-system/css`, as a `const` at the top level of a module. The plugin only rewrites top-level declarations; a `marker()` inside a function or block is left as a call and throws when it runs.
 
 ```ts
 // markers.ts
@@ -30,7 +30,11 @@ import { cardMarker } from "./markers.ts";
 </article>;
 ```
 
-The string you pass to `marker()` is a label for reading the CSS, not an identity. It becomes the readable part of the anchor class (`bearbones-marker-card_a3f4b2c1`), so you can tell which marker a selector belongs to in DevTools. The hash after it comes from the label and the declaring file's path, so it only has to be unique within one file: two files that each declare `marker("card")` get different hashes and don't collide. Code refers to the marker through its variable (`cardMarker`), never the label. The label must be a string literal, because the plugin reads it at build time.
+The string you pass to `marker()` is the marker's label. It becomes the readable part of the anchor class (`bearbones-marker-card_a3f4b2c1`), so you can tell which marker a selector belongs to in DevTools. Code refers to the marker through its variable (`cardMarker`), never the label.
+
+**A label must be unique within its file.** The hash after it comes from the label and the declaring file's path, so two markers in one file with the same label get the same class and act as one marker: styling a child by either one reacts to an ancestor carrying either anchor. Across files, labels can repeat: two files that each declare `marker("card")` get different hashes and don't collide.
+
+The label is optional. `marker()` with no argument uses the variable's name, so `export const cardMarker = marker()` anchors on `bearbones-marker-cardMarker_<hash>`. Markers are top-level declarations, and top-level names can't repeat within a module, so unlabeled markers never collide. A label you pass must be a string literal, because the plugin reads it at build time.
 
 ## Setup
 
