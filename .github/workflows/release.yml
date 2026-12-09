@@ -37,7 +37,7 @@ jobs:
       # >>> This repo's toolchain and build. Leave pnpm on PATH: the package
       # is published with it. Edit freely; the scaffold never overwrites it.
       - name: Set up Vite+
-        uses: voidzero-dev/setup-vp@v1.21.2
+        uses: voidzero-dev/setup-vp@v1.22.0
         with:
           node-version-file: package.json
           run-install: true
