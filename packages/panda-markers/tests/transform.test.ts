@@ -34,6 +34,22 @@ export const rowMarker = marker("row");
     expect(result.content).toMatch(/anchor: "bearbones-marker-row_[0-9a-f]{8}"/);
   });
 
+  it.each([
+    [
+      "a function",
+      'export function make() {\n  const cardMarker = marker("card");\n  return cardMarker;\n}',
+    ],
+    ["a block", '{\n  const cardMarker = marker("card");\n}'],
+    ["a top-level expression", 'export const markers = [marker("card")];'],
+  ])("rejects a marker() call inside %s at build time", (_where, body) => {
+    expect(() =>
+      transform({
+        filePath: "/virtual/markers.ts",
+        source: `import { marker } from "../styled-system/css";\n${body}`,
+      }),
+    ).toThrow(/top-level declaration.*\/virtual\/markers\.ts:[23]/);
+  });
+
   it("rejects dynamic marker ids at build time", () => {
     expect(() =>
       transform({

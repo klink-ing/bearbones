@@ -348,6 +348,7 @@ function processMarkerDeclarations(
   }
 
   if (bindings.marker.size === 0) return { ctx, needsRelationsHelper };
+  const lowered = new Set<unknown>();
   for (const node of ast.program.body) {
     const decl =
       node.type === "ExportNamedDeclaration" && node.declaration ? node.declaration : node;
@@ -369,10 +370,34 @@ function processMarkerDeclarations(
 
       const replacement = renderMarkerRecord(descriptor);
       source.overwrite(declarator.init.start, declarator.init.end, replacement);
+      lowered.add(declarator.init);
       needsRelationsHelper = true;
     }
   }
+  rejectUnloweredMarkerCalls(ast, bindings, lowered, modulePath);
   return { ctx, needsRelationsHelper };
+}
+
+/**
+ * Fail the build on any `marker()` call the declaration pass didn't lower:
+ * one inside a function or block, or not the whole initializer of a
+ * top-level `const x = marker(...)`. Left alone, it would reach the runtime
+ * stub and throw only when that code runs.
+ */
+function rejectUnloweredMarkerCalls(
+  ast: any,
+  bindings: ImportBindings,
+  lowered: Set<unknown>,
+  modulePath: string,
+): void {
+  walk(ast, (node: any) => {
+    if (node.type !== "CallExpression" || lowered.has(node)) return;
+    if (node.callee.type !== "Identifier" || !bindings.marker.has(node.callee.name)) return;
+    const line = node.loc?.start.line;
+    throw new Error(
+      `@klinking/panda-markers: marker() must be the value of a top-level declaration, like \`export const cardMarker = marker("card")\`, at ${modulePath}${line ? `:${line}` : ""}. Markers declared inside a function or block aren't compiled.`,
+    );
+  });
 }
 
 export interface TransformInput {
