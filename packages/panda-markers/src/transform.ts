@@ -109,12 +109,24 @@ function resolveImportedMarker(
       if (declarator.init?.type !== "CallExpression") continue;
       const callee = declarator.init.callee;
       if (callee.type !== "Identifier" || !bindings.marker.has(callee.name)) continue;
-      const arg = declarator.init.arguments[0];
-      if (!arg || arg.type !== "StringLiteral") continue;
-      return describeMarker(arg.value, absolutePath);
+      const label = markerLabel(declarator.id.name, declarator.init.arguments);
+      if (label === undefined) continue;
+      return describeMarker(label, absolutePath);
     }
   }
   return undefined;
+}
+
+/**
+ * The label of a `const x = marker(...)` declaration: the string literal
+ * argument, or the variable's name when `marker()` is called with no
+ * argument. Returns undefined for anything else (a dynamic argument), which
+ * the build can't read.
+ */
+function markerLabel(variableName: string, args: any[]): string | undefined {
+  if (args.length === 0) return variableName;
+  const [arg] = args;
+  return args.length === 1 && arg.type === "StringLiteral" ? arg.value : undefined;
 }
 
 /**
@@ -357,13 +369,12 @@ function processMarkerDeclarations(
       if (declarator.init?.type !== "CallExpression") continue;
       const callee = declarator.init.callee;
       if (callee.type !== "Identifier" || !bindings.marker.has(callee.name)) continue;
-      const arg = declarator.init.arguments[0];
-      if (!arg || arg.type !== "StringLiteral") {
+      const id = markerLabel(declarator.id.name, declarator.init.arguments);
+      if (id === undefined) {
         throw new Error(
-          `@klinking/panda-markers: marker() requires a literal string id at ${modulePath}`,
+          `@klinking/panda-markers: marker() takes a literal string label, or no argument to use the variable name, at ${modulePath}`,
         );
       }
-      const id = arg.value;
       const descriptor = describeMarker(id, modulePath);
       ctx.bind(declarator.id.name, descriptor);
 

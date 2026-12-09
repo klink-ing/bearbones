@@ -46,7 +46,8 @@ describe("buildCssDtsPatches", () => {
     const patched = format(patchDts(FIXTURE_SOURCE, SAMPLE_CONDITIONS));
     expect(patched).toContain("export interface BearbonesMarkerBuilder");
     expect(patched).toContain("export interface BearbonesMarker");
-    expect(patched).toContain("export declare function marker<Id extends string>(id: Id)");
+    expect(patched).toContain("export declare function marker<Id extends string>(label: Id)");
+    expect(patched).toContain('export declare function marker(): BearbonesMarker<"<LABEL>">');
   });
 
   it("enumerates the host's condition vocabulary in a single BearbonesMarkerConditions map", () => {

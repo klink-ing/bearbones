@@ -34,6 +34,17 @@ export const rowMarker = marker("row");
     expect(result.content).toMatch(/anchor: "bearbones-marker-row_[0-9a-f]{8}"/);
   });
 
+  it("labels a marker declared without an argument with its variable name", () => {
+    const result = transform({
+      filePath: "/virtual/markers.ts",
+      source: `
+import { marker } from "../styled-system/css";
+export const cardMarker = marker();
+      `.trim(),
+    });
+    expect(result.content).toMatch(/anchor: "bearbones-marker-cardMarker_[0-9a-f]{8}"/);
+  });
+
   it("rejects dynamic marker ids at build time", () => {
     expect(() =>
       transform({
@@ -44,7 +55,27 @@ const name = "card";
 export const cardMarker = marker(name);
         `.trim(),
       }),
-    ).toThrow(/literal string id/);
+    ).toThrow(/literal string label/);
+  });
+
+  it("resolves an unlabeled marker imported from another file", () => {
+    const dir = mkdtempSync(join(tmpdir(), "klinking-markers-test-"));
+    writeFileSync(
+      join(dir, "markers.ts"),
+      `import { marker } from "../styled-system/css";
+export const cardMarker = marker();
+`,
+    );
+
+    const result = transform({
+      filePath: join(dir, "Card.tsx"),
+      source: `
+import { css } from "../styled-system/css";
+import { cardMarker } from "./markers.ts";
+export const x = css({ [cardMarker._hover.is.ancestor]: { padding: "4" } });
+      `.trim(),
+    });
+    expect(result.content).toMatch(/":where\(\.bearbones-marker-cardMarker_[0-9a-f]{8}:is\(/);
   });
 
   it("resolves a marker imported from another file via cross-file scan", () => {
