@@ -10,7 +10,7 @@ Requires Panda 2 (`@pandacss/dev` and `@pandacss/preset-base`).
 
 ## Usage
 
-Declare a marker with `marker()` from Panda's generated `styled-system/css`:
+Declare a marker with `marker()` from Panda's generated `styled-system/css`, as a `const` at the top level of a module. The plugin only rewrites top-level declarations; a `marker()` inside a function or block is left as a call and throws when it runs.
 
 ```ts
 // markers.ts
@@ -34,7 +34,7 @@ The string you pass to `marker()` is the marker's label. It becomes the readable
 
 **A label must be unique within its file.** The hash after it comes from the label and the declaring file's path, so two markers in one file with the same label get the same class and act as one marker: styling a child by either one reacts to an ancestor carrying either anchor. Across files, labels can repeat: two files that each declare `marker("card")` get different hashes and don't collide.
 
-The label is optional. `marker()` with no argument uses the variable's name, so `export const cardMarker = marker()` anchors on `bearbones-marker-cardMarker_<hash>`. Variable names are already unique within a file, so unlabeled markers never collide. A label you pass must be a string literal, because the plugin reads it at build time.
+The label is optional. `marker()` with no argument uses the variable's name, so `export const cardMarker = marker()` anchors on `bearbones-marker-cardMarker_<hash>`. Markers are top-level declarations, and top-level names can't repeat within a module, so unlabeled markers never collide. A label you pass must be a string literal, because the plugin reads it at build time.
 
 ## Setup
 
