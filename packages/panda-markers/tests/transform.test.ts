@@ -34,6 +34,19 @@ export const rowMarker = marker("row");
     expect(result.content).toMatch(/anchor: "bearbones-marker-row_[0-9a-f]{8}"/);
   });
 
+  it("rejects dynamic marker ids at build time", () => {
+    expect(() =>
+      transform({
+        filePath: "/virtual/markers.ts",
+        source: `
+import { marker } from "../styled-system/css";
+const name = "card";
+export const cardMarker = marker(name);
+        `.trim(),
+      }),
+    ).toThrow(/literal string id/);
+  });
+
   it.each([
     [
       "a function",
@@ -48,19 +61,6 @@ export const rowMarker = marker("row");
         source: `import { marker } from "../styled-system/css";\n${body}`,
       }),
     ).toThrow(/top-level declaration.*\/virtual\/markers\.ts:[23]/);
-  });
-
-  it("rejects dynamic marker ids at build time", () => {
-    expect(() =>
-      transform({
-        filePath: "/virtual/markers.ts",
-        source: `
-import { marker } from "../styled-system/css";
-const name = "card";
-export const cardMarker = marker(name);
-        `.trim(),
-      }),
-    ).toThrow(/literal string id/);
   });
 
   it("resolves a marker imported from another file via cross-file scan", () => {
