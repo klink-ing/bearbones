@@ -22,6 +22,14 @@ const MOCK_TOKENS = {
   fontWeights: {},
   radii: {},
   shadows: {},
+  sizes: {
+    "4": { value: "1rem" },
+    full: { value: "100%" },
+    prose: { value: "60ch" },
+  },
+  zIndex: {
+    modal: { value: 1000 },
+  },
 };
 
 beforeEach(() => {
@@ -135,4 +143,74 @@ export const x = css({ [m("&:focus-within").is.siblingBefore]: "p-4" });
     });
     expect(result.content).toBeUndefined();
   });
+});
+
+describe("utility families", () => {
+  function lower(utility: string): string | undefined {
+    const result = transform({
+      filePath: "/virtual/file.tsx",
+      source: `import { css } from "../styled-system/css";\nexport const x = css(${JSON.stringify(utility)});`,
+    });
+    return result.content?.match(/css\((.*)\)/)?.[1];
+  }
+
+  it.each([
+    // Sizing: sizes tokens plus the non-token values Panda's width/height accept.
+    ["w-4", { w: "4" }],
+    ["w-full", { w: "full" }],
+    ["w-1/2", { w: "1/2" }],
+    ["w-11/12", { w: "11/12" }],
+    ["w-auto", { w: "auto" }],
+    ["w-screen", { w: "screen" }],
+    ["min-w-prose", { minW: "prose" }],
+    ["max-w-full", { maxW: "full" }],
+    ["h-dvh", { h: "dvh" }],
+    ["min-h-screen", { minH: "screen" }],
+    ["max-h-1/2", { maxH: "1/2" }],
+    ["size-4", { boxSize: "4" }],
+    // Position keywords.
+    ["static", { position: "static" }],
+    ["relative", { position: "relative" }],
+    ["absolute", { position: "absolute" }],
+    ["fixed", { position: "fixed" }],
+    ["sticky", { position: "sticky" }],
+    // Inset: spacing tokens, Tailwind-style negatives, `inset-auto`.
+    ["inset-0", { inset: "0" }],
+    ["inset-auto", { inset: "auto" }],
+    ["inset-x-4", { insetX: "4" }],
+    ["inset-y-8", { insetY: "8" }],
+    ["top-4", { top: "4" }],
+    ["right-0", { right: "0" }],
+    ["bottom-8", { bottom: "8" }],
+    ["left-4", { left: "4" }],
+    ["-top-4", { top: "-4" }],
+    ["-inset-x-8", { insetX: "-8" }],
+    // Z-index: Tailwind's fixed scale plus zIndex tokens.
+    ["z-10", { zIndex: "10" }],
+    ["z-auto", { zIndex: "auto" }],
+    ["z-modal", { zIndex: "modal" }],
+    // Flex and layout keywords.
+    ["flex-row", { flexDirection: "row" }],
+    ["flex-col", { flexDirection: "column" }],
+    ["flex-wrap", { flexWrap: "wrap" }],
+    ["flex-nowrap", { flexWrap: "nowrap" }],
+    ["grow", { flexGrow: 1 }],
+    ["grow-0", { flexGrow: 0 }],
+    ["shrink", { flexShrink: 1 }],
+    ["shrink-0", { flexShrink: 0 }],
+    ["self-center", { alignSelf: "center" }],
+    ["self-stretch", { alignSelf: "stretch" }],
+    ["overflow-hidden", { overflow: "hidden" }],
+    ["overflow-x-auto", { overflowX: "auto" }],
+    ["overflow-y-scroll", { overflowY: "scroll" }],
+  ])("lowers %s", (utility, expected) => {
+    expect(lower(utility)).toBe(JSON.stringify(expected));
+  });
+
+  it.each(["-top-0", "top--4", "w-1/7", "h-1/12", "z-15", "-p-4"])(
+    "leaves unknown %s unlowered",
+    (utility) => {
+      expect(lower(utility) ?? JSON.stringify(utility)).toBe(JSON.stringify(utility));
+    },
+  );
 });

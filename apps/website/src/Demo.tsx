@@ -11,7 +11,7 @@ import { cardMarker, innerMarker, rowMarker } from "./markers.ts";
 
 export function Demo() {
   return (
-    <main className={css("p-8", "gap-4", "flex")}>
+    <main className={css("p-8", "gap-4", "flex", "flex-col", "max-w-3xl")}>
       <h1 className={css("text-2xl", "font-bold")}>bearbones demo</h1>
 
       {/* Marker anchor + child styling itself based on parent's hover. */}
@@ -53,6 +53,48 @@ export function Demo() {
           </span>
         </article>
       </div>
+      {/* Layout utilities: sizing, position and inset, z-index, flex, overflow. */}
+      <div className={css("flex", "flex-row", "flex-wrap", "gap-4", "items-start")}>
+        <div className={css("relative", "w-1/2", "shrink-0", "p-4", "rounded-md", "bg-gray-100")}>
+          A relative box with a badge pinned past its corner.
+          <span
+            className={css(
+              "absolute",
+              "-top-2",
+              "-right-2",
+              "z-10",
+              "size-6",
+              "rounded-full",
+              "bg-blue-500",
+            )}
+          />
+        </div>
+        <ul
+          className={css(
+            "grow",
+            "self-stretch",
+            "max-h-24",
+            "min-w-0",
+            "overflow-y-auto",
+            "overflow-x-hidden",
+            "p-2",
+            "rounded-md",
+            "bg-gray-100",
+          )}
+        >
+          {["One", "Two", "Three", "Four", "Five", "Six"].map((item) => (
+            <li key={item} className={css("h-6")}>
+              {item}: this list scrolls inside a max-height
+            </li>
+          ))}
+        </ul>
+        <div
+          className={css("sticky", "top-0", "inset-x-0", "w-full", "h-auto", "p-2", "bg-blue-50")}
+        >
+          Full-width sticky strip
+        </div>
+      </div>
+
       {/* Object form for one-off styles that are outside the utility vocabulary. */}
       <div
         className={css({

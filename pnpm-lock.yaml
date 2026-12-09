@@ -335,6 +335,12 @@ importers:
       '@pandacss/dev':
         specifier: 'catalog:'
         version: 2.6.0(@emnapi/core@1.10.0)(@emnapi/runtime@1.10.0)(postcss@8.5.34)
+      '@pandacss/preset-base':
+        specifier: 'catalog:'
+        version: 2.6.0
+      '@pandacss/preset-panda':
+        specifier: 'catalog:'
+        version: 2.6.0
       '@types/node':
         specifier: 'catalog:'
         version: 26.6.11
