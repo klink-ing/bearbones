@@ -1,7 +1,9 @@
 name: CI
 
 on:
+  # Every release branch: the promote bot waits for CI on a promotion PR.
   pull_request:
+    branches: [main, beta, stable]
   push:
     branches: [main]
 

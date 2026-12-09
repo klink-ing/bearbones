@@ -1,0 +1,87 @@
+name: Promote
+
+# Adding the `promote` label to a promotion PR (main → beta →
+# stable, beta optional) fast-forwards it once its checks pass. The same label
+# lands a sync going back down when the release workflow couldn't. The merge
+# button can't do either: it can only squash, and the promotion guard keeps it
+# shut on these PRs.
+#
+# pull_request_target runs this file as it is on the base branch, never the
+# PR's, so the release app's key only ever runs the kit's pinned scripts.
+#
+# A base branch that predates the kit has no copy of this file, so the label
+# does nothing there. Run this workflow by hand from main instead
+# (`gh workflow run promote.yml --ref main -f pr=<number>`). The
+# branch-bot environment only admits runs from the release branches, so a
+# copy edited on any other branch can't reach the key.
+# See https://github.com/klink-ing/release-kit.
+
+on:
+  pull_request_target:
+    types: [labeled]
+  workflow_dispatch:
+    inputs:
+      pr:
+        description: The promotion or sync PR to land
+        required: true
+        type: number
+
+permissions: {}
+
+jobs:
+  promote:
+    name: Promote
+    if: >-
+      github.event_name == 'workflow_dispatch' || (
+        github.event.label.name == 'promote' &&
+        github.event.pull_request.state == 'open' &&
+        !github.event.pull_request.draft &&
+        github.event.pull_request.head.repo.full_name == github.repository)
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    environment: branch-bot
+    # One promotion into a branch at a time. It's on the job, not the
+    # workflow, so runs for other labels don't take a place in the queue. A
+    # run by hand doesn't know the base yet and queues per PR; landing is
+    # fast-forward only, so a race fails instead of losing a commit.
+    concurrency:
+      group: promote-${{ github.event.pull_request.base.ref || format('pr-{0}', inputs.pr) }}
+      cancel-in-progress: false
+    permissions:
+      actions: read
+      contents: read
+      pull-requests: write
+    steps:
+      - name: Promote
+        uses: klink-ing/release-kit/actions/promote@ec69e047cf48e51ced10fca6510a7bb78b3edb23 # v1.6.0
+        with:
+          pr: ${{ inputs.pr || github.event.pull_request.number }}
+          client-id: ${{ vars.RELEASE_BOT_CLIENT_ID }}
+          private-key: ${{ secrets.RELEASE_BOT_PRIVATE_KEY }}
+          integration-branch: main
+          ci-workflow: .github/workflows/ci.yml
+
+      - name: Report on the PR
+        if: failure() || cancelled()
+        uses: klink-ing/release-kit/actions/promote-report@ec69e047cf48e51ced10fca6510a7bb78b3edb23 # v1.6.0
+        with:
+          pr: ${{ inputs.pr || github.event.pull_request.number }}
+
+  # Explains why a closed or draft PR wasn't promoted, rather than leaving the
+  # label on with nothing happening.
+  not-promotable:
+    if: >-
+      github.event.label.name == 'promote' &&
+      (github.event.pull_request.state != 'open' || github.event.pull_request.draft)
+    runs-on: ubuntu-latest
+    permissions:
+      pull-requests: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      PR: ${{ github.event.pull_request.number }}
+    steps:
+      - name: Report on the PR
+        run: |
+          gh pr edit "$PR" --remove-label promote
+          gh pr comment "$PR" --body "Only open, ready-for-review PRs can be promoted. Mark it ready (or reopen it), then add the \`promote\` label again."

@@ -1,0 +1,29 @@
+name: Release notes preview
+
+# On a promotion PR (main or beta into beta or stable), keeps one
+# comment with the version and release notes that adding the `promote` label
+# would publish. Fails a promotion into stable that releases something without
+# hand-written "## Release notes"; the promote bot waits for it.
+# See https://github.com/klink-ing/release-kit.
+
+on:
+  pull_request:
+    branches: [beta, stable]
+    types: [opened, edited, synchronize, reopened]
+
+permissions: {}
+
+jobs:
+  preview:
+    name: Release notes preview
+    if: github.head_ref == 'main' || github.head_ref == 'beta'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pull-requests: write
+    steps:
+      - name: Preview
+        uses: klink-ing/release-kit/actions/notes-preview@ec69e047cf48e51ced10fca6510a7bb78b3edb23 # v1.6.0
+        with:
+          integration-branch: main
+          tag-format: v${version}
