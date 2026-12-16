@@ -53,7 +53,7 @@ jobs:
       pull-requests: write
     steps:
       - name: Promote
-        uses: klink-ing/release-kit/actions/promote@ec69e047cf48e51ced10fca6510a7bb78b3edb23 # v1.6.0
+        uses: klink-ing/release-kit/actions/promote@2f7ef625a804998a3390ba2fdd756d85de5d5323 # v1.6.5
         with:
           pr: ${{ inputs.pr || github.event.pull_request.number }}
           client-id: ${{ vars.RELEASE_BOT_CLIENT_ID }}
@@ -63,7 +63,7 @@ jobs:
 
       - name: Report on the PR
         if: failure() || cancelled()
-        uses: klink-ing/release-kit/actions/promote-report@ec69e047cf48e51ced10fca6510a7bb78b3edb23 # v1.6.0
+        uses: klink-ing/release-kit/actions/promote-report@2f7ef625a804998a3390ba2fdd756d85de5d5323 # v1.6.5
         with:
           pr: ${{ inputs.pr || github.event.pull_request.number }}
 

@@ -23,7 +23,7 @@ jobs:
       pull-requests: write
     steps:
       - name: Preview
-        uses: klink-ing/release-kit/actions/notes-preview@ec69e047cf48e51ced10fca6510a7bb78b3edb23 # v1.6.0
+        uses: klink-ing/release-kit/actions/notes-preview@2f7ef625a804998a3390ba2fdd756d85de5d5323 # v1.6.5
         with:
           integration-branch: main
           tag-format: v${version}
